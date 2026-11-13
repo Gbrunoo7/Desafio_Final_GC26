@@ -45,8 +45,7 @@
 # IN PROGRESS
 
 
-API REST em **Spring Boot** conectada a um banco **PostgreSQL** executado em container **Docker**. O projeto cadastra e lista itens (produtos e serviços).
-
-Vídeo da solução: https://drive.google.com/file/d/1jT-R1aKpphn5v7950ibfsGSxVVEIV91J/view?usp=sharing
+xxxx yyyy
+solução: xxyyxx
 
 ## Tecnologias
