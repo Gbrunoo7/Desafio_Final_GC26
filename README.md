@@ -1,4 +1,4 @@
-<h1 align="center"> <span style="color:blue">DESAFIO FINAL GC</span> - NotebookForense</h1>
+<h1 align="center"> <span style="color:blue">DESAFIO FINAL GC 26</span> - NotebookForense</h1>
 
 <p align="left-center">
   <img src="./assets/iadados.png" width="250">
