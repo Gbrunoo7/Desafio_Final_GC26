@@ -1,5 +1,3 @@
-# Desafio Final GC 26 - NotebookForense
-
 <h1 align="center"> <span style="color:blue">DESAFIO FINAL GC</span> - NotebookForense</h1>
 
 <p align="left-center">
