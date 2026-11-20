@@ -1,0 +1,38 @@
+{
+  "id_origem": "mc_espaco_1045",
+  "fonte": "mapa_cultura",
+  "tipo": "local_fixo",
+  "nome": "Museu de Arte do Rio Grande do Sul (MARGS)",
+  "categoria": "museu",
+  "endereco": "Praça da Alfândega, s/n - Centro Histórico, Porto Alegre",
+  "latitude": -30.0294,
+  "longitude": -51.2312,
+  "ativo": true,
+  "atualizado_em": "2026-11-20T03:00:00-03:00",
+  "ambiente": "fechado",
+  "custo_tipo": "gratis",
+  "valor_estimado": 0.0,
+  "duracao_media_min": 90,
+  "agenda_evento": null,
+  "horario_funcionamento": {
+    "status": "estruturado",
+    "dias": {
+      "seg": null,
+      "ter": "10:00-19:00",
+      "qua": "10:00-19:00",
+      "qui": "10:00-19:00",
+      "sex": "10:00-19:00",
+      "sab": "10:00-19:00",
+      "dom": "10:00-19:00"
+    },
+    "texto_original": "Terça a domingo, das 10h às 19h."
+  },
+  "acessibilidade": {
+    "selo": "confirmada",
+    "tem_rampa": "sim",
+    "outros_itens": ["elevador", "banheiro_adaptado"]
+  },
+  "descricao": "Museu público de artes visuais com exposições permanentes e temporárias.",
+  "link_origem": "https://www.margs.rs.gov.br",
+  "tags_extras": ["arte", "historico", "centro"]
+}
