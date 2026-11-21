@@ -1,0 +1,959 @@
+{
+  "metadata": {
+    "api_base_url": "https://mapa.cultura.gov.br/api",
+    "cidade": "Porto Alegre",
+    "estado": "RS",
+    "coletado_em": "2026-11-20T23:06:47.436107+00:00",
+    "amostra": true
+  },
+  "spaces": [
+    {
+      "id": 14318,
+      "location": {
+        "latitude": "-30.0304242",
+        "longitude": "-51.2229713"
+      },
+      "name": "Centro Histórico Cultural Santa Casa",
+      "public": false,
+      "shortDescription": "O Centro Histórico-Cultural Santa Casa foi criado a partir do Arquivo Administrativo e Museu, setor que compõe o Cedop – Centro de Documentação e Pesquisa – uma Unidade Gerencial da Santa Casa de Misericórida de Porto Alegre. É um espaço para a preservação da memória e incentivo às mais variadas manifestações de expressão cultural.",
+      "longDescription": "Centro Histórico Cultura que envolve  museu, arquivo de documentos históricos, biblioteca , cursos e oficinas culturais além do teatro que oferece uma vasta programação cultural.",
+      "createTimestamp": {
+        "date": "2018-01-31 16:29:41.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "status": 1,
+      "updateTimestamp": {
+        "date": "2018-01-31 16:29:41.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "parent": null,
+      "owner": 32372,
+      "subsite": 4,
+      "currentUserPermissions": {
+        "@control": false,
+        "view": true,
+        "create": false,
+        "modify": false,
+        "remove": false,
+        "_control": false,
+        "viewPrivateFiles": false,
+        "changeOwner": false,
+        "viewPrivateData": false,
+        "modifyReadonlyData": false,
+        "createAgentRelation": false,
+        "createAgentRelationWithControl": false,
+        "removeAgentRelation": false,
+        "removeAgentRelationWithControl": false,
+        "createSealRelation": false,
+        "removeSealRelation": false,
+        "destroy": false,
+        "publish": false,
+        "archive": false,
+        "unarchive": false,
+        "lock": false
+      },
+      "acessibilidade": "Sim",
+      "acessibilidade_fisica": [
+        "Banheiros adaptados",
+        "Elevador",
+        "Vaga de estacionamento exclusiva para idosos",
+        "Sinalização tátil",
+        "Corrimão nas escadas e rampas",
+        "Vaga de estacionamento exclusiva para deficientes"
+      ],
+      "horario": "Terças a sábados, das 9h às 18h\nDomingos e feriados, das 14h às 18h\n\nOu até o final do espetáculo em dias de ocupação do Teatro.",
+      "site": "http://www.centrohistoricosantacasa.com.br/",
+      "endereco": "Rua Professor Annes Dias, 295 , Centro Histórico, 90020-090, Porto Alegre, RS",
+      "En_CEP": "90020-090",
+      "En_Nome_Logradouro": "Rua Professor Annes Dias",
+      "En_Num": "295",
+      "En_Bairro": "Centro Histórico",
+      "En_Municipio": "Porto Alegre",
+      "En_Estado": "RS",
+      "geoEstado": "RIO GRANDE DO SUL",
+      "geoEstado_cod": "43",
+      "geoMunicipio": "PORTO ALEGRE",
+      "geoMunicipio_cod": "4314902",
+      "geoMesorregiao": "METROPOLITANA DE PORTO ALEGRE",
+      "geoMesorregiao_cod": "4305",
+      "geoMicrorregiao": "PORTO ALEGRE",
+      "geoMicrorregiao_cod": "43026",
+      "eventOccurrences": [],
+      "children": [],
+      "relatedOpportunities": [],
+      "terms": {
+        "tag": [],
+        "area": [
+          "Museu (Patrimônio Material)",
+          "Teatro",
+          "Dança",
+          "Arquivos"
+        ]
+      },
+      "metalists": [],
+      "files": [],
+      "relatedAgents": [],
+      "seals": [],
+      "type": null,
+      "ownerId": null,
+      "subsiteId": null,
+      "emailPublico": null,
+      "emailPrivado": null,
+      "cnpj": null,
+      "razaoSocial": null,
+      "telefonePublico": null,
+      "telefone1": null,
+      "telefone2": null,
+      "capacidade": null,
+      "En_Complemento": null,
+      "criterios": null,
+      "facebook": null,
+      "twitter": null,
+      "instagram": null,
+      "linkedin": null,
+      "vimeo": null,
+      "spotify": null,
+      "youtube": null,
+      "pinterest": null,
+      "tiktok": null,
+      "fediverso": null,
+      "informarQualOutroTipoDeEspaco": null,
+      "address": null,
+      "address_postalCode": null,
+      "address_level0": null,
+      "address_line1": null,
+      "address_line2": null,
+      "address_level1": null,
+      "address_level2": null,
+      "address_level3": null,
+      "address_level4": null,
+      "address_level5": null,
+      "address_level6": null,
+      "geoPais": null,
+      "geoPais_cod": null,
+      "geoRegiao": null,
+      "geoRegiao_cod": null,
+      "spam_sent_email": null,
+      "spam_status": null,
+      "federativeEntityId": null,
+      "sentNotification": null,
+      "@entityType": "space"
+    },
+    {
+      "id": 104427,
+      "location": {
+        "latitude": "-30.0114916",
+        "longitude": "-51.2081464"
+      },
+      "name": "Nosso Tap Room",
+      "public": false,
+      "shortDescription": "Espaço de shows e eventos da @veteranacervejaartesanal",
+      "longDescription": null,
+      "createTimestamp": {
+        "date": "2025-10-30 15:46:40.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "status": 1,
+      "updateTimestamp": {
+        "date": "2025-10-30 15:52:19.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "parent": null,
+      "owner": 13921543,
+      "subsite": 4,
+      "currentUserPermissions": {
+        "@control": false,
+        "view": true,
+        "create": false,
+        "modify": false,
+        "remove": false,
+        "_control": false,
+        "viewPrivateFiles": false,
+        "changeOwner": false,
+        "viewPrivateData": false,
+        "modifyReadonlyData": false,
+        "createAgentRelation": false,
+        "createAgentRelationWithControl": false,
+        "removeAgentRelation": false,
+        "removeAgentRelationWithControl": false,
+        "createSealRelation": false,
+        "removeSealRelation": false,
+        "destroy": false,
+        "publish": false,
+        "archive": false,
+        "unarchive": false,
+        "lock": false
+      },
+      "endereco": "Rua Conselheiro Travassos, 203 - São Geraldo - Porto Alegre/RS - CEP: 90230-140",
+      "En_CEP": "90230-140",
+      "En_Nome_Logradouro": "Rua Conselheiro Travassos",
+      "En_Num": "203",
+      "En_Bairro": "São Geraldo",
+      "En_Municipio": "Porto Alegre",
+      "En_Estado": "RS",
+      "geoEstado": "RIO GRANDE DO SUL",
+      "geoEstado_cod": "43",
+      "geoMicrorregiao": "PORTO ALEGRE",
+      "geoMicrorregiao_cod": "43026",
+      "geoMunicipio": "PORTO ALEGRE",
+      "geoMunicipio_cod": "4314902",
+      "geoMesorregiao": "METROPOLITANA DE PORTO ALEGRE",
+      "geoMesorregiao_cod": "4305",
+      "eventOccurrences": [
+        11246
+      ],
+      "children": [],
+      "relatedOpportunities": [],
+      "terms": {
+        "tag": [],
+        "area": [
+          "Rock"
+        ]
+      },
+      "metalists": [],
+      "files": [],
+      "relatedAgents": [],
+      "seals": [],
+      "type": null,
+      "ownerId": null,
+      "subsiteId": null,
+      "emailPublico": null,
+      "emailPrivado": null,
+      "cnpj": null,
+      "razaoSocial": null,
+      "telefonePublico": null,
+      "telefone1": null,
+      "telefone2": null,
+      "acessibilidade": null,
+      "acessibilidade_fisica": null,
+      "capacidade": null,
+      "En_Complemento": null,
+      "horario": null,
+      "criterios": null,
+      "site": null,
+      "facebook": null,
+      "twitter": null,
+      "instagram": null,
+      "linkedin": null,
+      "vimeo": null,
+      "spotify": null,
+      "youtube": null,
+      "pinterest": null,
+      "tiktok": null,
+      "fediverso": null,
+      "informarQualOutroTipoDeEspaco": null,
+      "address": null,
+      "address_postalCode": null,
+      "address_level0": null,
+      "address_line1": null,
+      "address_line2": null,
+      "address_level1": null,
+      "address_level2": null,
+      "address_level3": null,
+      "address_level4": null,
+      "address_level5": null,
+      "address_level6": null,
+      "geoPais": null,
+      "geoPais_cod": null,
+      "geoRegiao": null,
+      "geoRegiao_cod": null,
+      "spam_sent_email": null,
+      "spam_status": null,
+      "federativeEntityId": null,
+      "sentNotification": null,
+      "@entityType": "space"
+    },
+    {
+      "id": 117013,
+      "location": {
+        "latitude": "-30.0324999",
+        "longitude": "-51.2303767"
+      },
+      "name": "Trilha Cultural",
+      "public": false,
+      "shortDescription": "Trilha Cultural localizada na área de preservação nativa do morro Santana em Porto Alegre/RS.  Espaço de integração entre a natureza e culturas tradicionais. \nEspaço de integração entre o Turismo de Base Comunitária e condutores nativos.\n\nInformações e Inscrição;\n+55 51 9442-1519\nJulio Cruz ( Condutor Local Responsável)",
+      "longDescription": null,
+      "createTimestamp": {
+        "date": "2026-08-11 15:30:19.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "status": 1,
+      "updateTimestamp": {
+        "date": "2026-11-18 22:59:54.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "parent": null,
+      "owner": 25088612,
+      "subsite": 4,
+      "currentUserPermissions": {
+        "@control": false,
+        "view": true,
+        "create": false,
+        "modify": false,
+        "remove": false,
+        "_control": false,
+        "viewPrivateFiles": false,
+        "changeOwner": false,
+        "viewPrivateData": false,
+        "modifyReadonlyData": false,
+        "createAgentRelation": false,
+        "createAgentRelationWithControl": false,
+        "removeAgentRelation": false,
+        "removeAgentRelationWithControl": false,
+        "createSealRelation": false,
+        "removeSealRelation": false,
+        "destroy": false,
+        "publish": false,
+        "archive": false,
+        "unarchive": false,
+        "lock": false
+      },
+      "endereco": "Beco das Pedreiras, Morro Santana  - Morro Santana - Porto Alegre/RS - CEP: 91450462",
+      "En_Complemento": "Morro Santana ",
+      "En_Municipio": "Porto Alegre",
+      "En_Estado": "RS",
+      "instagram": "p",
+      "address_level0": null,
+      "address_level2": "RS",
+      "address_level4": "Porto Alegre",
+      "address_line1": "Beco das Pedreiras, ",
+      "address_line2": "Morro Santana ",
+      "address": "Beco das Pedreiras,  - Morro Santana  - Morro Santana - Porto Alegre - RS - CEP:  91450462",
+      "geoMesorregiao": "METROPOLITANA DE PORTO ALEGRE",
+      "geoMesorregiao_cod": "4305",
+      "geoMicrorregiao": "PORTO ALEGRE",
+      "geoMicrorregiao_cod": "43026",
+      "geoEstado": "RIO GRANDE DO SUL",
+      "geoEstado_cod": "43",
+      "geoMunicipio": "PORTO ALEGRE",
+      "geoMunicipio_cod": "4314902",
+      "En_CEP": "91450462",
+      "En_Nome_Logradouro": "Beco das Pedreiras",
+      "En_Bairro": "Morro Santana",
+      "address_level6": "Morro Santana",
+      "address_postalCode": " 91450462",
+      "sentNotification": true,
+      "geoRegiao": "Sul",
+      "geoRegiao_cod": "4",
+      "eventOccurrences": [
+        12240
+      ],
+      "children": [],
+      "relatedOpportunities": [],
+      "terms": {
+        "tag": [],
+        "area": [
+          "Acessibilidade Cultural"
+        ]
+      },
+      "metalists": [],
+      "files": {
+        "header": {
+          "id": 11147023,
+          "name": "screenshot-20260814-183544-instagram.jpg",
+          "mimeType": "image/jpeg",
+          "url": "https://mapa.cultura.gov.br/files/space/117013/screenshot-20260814-183544-instagram.jpg",
+          "createTimestamp": {
+            "date": "2026-08-14 18:50:17.000000",
+            "timezone_type": 3,
+            "timezone": "Etc/GMT+3"
+          },
+          "description": null,
+          "transformations": {
+            "header": {
+              "id": 11147024,
+              "name": "screenshot-20260814-183544-instagram-be1d8e8de6384dc2a7929e50070365cd.jpg",
+              "mimeType": "image/jpeg",
+              "url": "https://mapa.cultura.gov.br/files/space/117013/file/11147023/screenshot-20260814-183544-instagram-be1d8e8de6384dc2a7929e50070365cd.jpg",
+              "createTimestamp": {
+                "date": "2026-08-14 18:50:17.000000",
+                "timezone_type": 3,
+                "timezone": "Etc/GMT+3"
+              }
+            }
+          }
+        },
+        "avatar": {
+          "id": 11147029,
+          "name": "screenshot-20260814-183933-instagram-2.jpg",
+          "mimeType": "image/jpeg",
+          "url": "https://mapa.cultura.gov.br/files/space/117013/screenshot-20260814-183933-instagram-2.jpg",
+          "createTimestamp": {
+            "date": "2026-08-14 18:50:33.000000",
+            "timezone_type": 3,
+            "timezone": "Etc/GMT+3"
+          },
+          "description": null,
+          "transformations": {
+            "avatarSmall": {
+              "id": 11147030,
+              "name": "screenshot-20260814-183933-instagram-2-a0cdd4512dd1c82ef117d4b5e77f23d7.jpg",
+              "mimeType": "image/jpeg",
+              "url": "https://mapa.cultura.gov.br/files/space/117013/file/11147029/screenshot-20260814-183933-instagram-2-a0cdd4512dd1c82ef117d4b5e77f23d7.jpg",
+              "createTimestamp": {
+                "date": "2026-08-14 18:50:33.000000",
+                "timezone_type": 3,
+                "timezone": "Etc/GMT+3"
+              }
+            },
+            "avatarMedium": {
+              "id": 11147031,
+              "name": "screenshot-20260814-183933-instagram-2-4299d898a18793be85a78a75e6032e6f.jpg",
+              "mimeType": "image/jpeg",
+              "url": "https://mapa.cultura.gov.br/files/space/117013/file/11147029/screenshot-20260814-183933-instagram-2-4299d898a18793be85a78a75e6032e6f.jpg",
+              "createTimestamp": {
+                "date": "2026-08-14 18:50:33.000000",
+                "timezone_type": 3,
+                "timezone": "Etc/GMT+3"
+              }
+            },
+            "avatarBig": {
+              "id": 11147032,
+              "name": "screenshot-20260814-183933-instagram-2-99e57522a6d3dd573f89f4773ab77691.jpg",
+              "mimeType": "image/jpeg",
+              "url": "https://mapa.cultura.gov.br/files/space/117013/file/11147029/screenshot-20260814-183933-instagram-2-99e57522a6d3dd573f89f4773ab77691.jpg",
+              "createTimestamp": {
+                "date": "2026-08-14 18:50:33.000000",
+                "timezone_type": 3,
+                "timezone": "Etc/GMT+3"
+              }
+            }
+          }
+        }
+      },
+      "relatedAgents": [],
+      "seals": [],
+      "type": {
+        "id": 2006,
+        "name": "Biblioteca Parque"
+      },
+      "ownerId": null,
+      "subsiteId": null,
+      "emailPublico": null,
+      "emailPrivado": null,
+      "cnpj": null,
+      "razaoSocial": null,
+      "telefonePublico": null,
+      "telefone1": null,
+      "telefone2": null,
+      "acessibilidade": null,
+      "acessibilidade_fisica": null,
+      "capacidade": null,
+      "En_Num": null,
+      "horario": null,
+      "criterios": null,
+      "site": null,
+      "facebook": null,
+      "twitter": null,
+      "linkedin": null,
+      "vimeo": null,
+      "spotify": null,
+      "youtube": null,
+      "pinterest": null,
+      "tiktok": null,
+      "fediverso": null,
+      "informarQualOutroTipoDeEspaco": null,
+      "address_level1": null,
+      "address_level3": null,
+      "address_level5": null,
+      "geoPais": null,
+      "geoPais_cod": null,
+      "spam_sent_email": null,
+      "spam_status": null,
+      "federativeEntityId": null,
+      "@entityType": "space"
+    }
+  ],
+  "events": [
+    {
+      "id": 21555,
+      "name": "Morttfest 6ª Edição",
+      "shortDescription": "O Morttfest VI reúne quatro bandas de propostas e origens distintas, cada uma representando diferentes vertentes do rock e do metal, assim como diversas regiões do Rio Grande do Sul. O festival acontece no dia 15 de novembro de 2025, no Nosso Tap Room, em Porto Alegre-RS, com as bandas The Truck on Fire's Band, Código Penal, Exequator e Mortticia. Os ingressos estão disponíveis pelo Sympla.",
+      "longDescription": "",
+      "rules": null,
+      "createTimestamp": {
+        "date": "2025-10-30 15:40:38.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "status": 1,
+      "updateTimestamp": {
+        "date": "2025-10-30 15:59:29.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "owner": 13921543,
+      "project": null,
+      "subsite": 4,
+      "currentUserPermissions": {
+        "@control": false,
+        "create": false,
+        "modify": false,
+        "unpublish": false,
+        "publish": false,
+        "view": true,
+        "remove": false,
+        "_control": false,
+        "viewPrivateFiles": false,
+        "changeOwner": false,
+        "viewPrivateData": false,
+        "modifyReadonlyData": false,
+        "createAgentRelation": false,
+        "createAgentRelationWithControl": false,
+        "removeAgentRelation": false,
+        "removeAgentRelationWithControl": false,
+        "createSealRelation": false,
+        "removeSealRelation": false,
+        "destroy": false,
+        "archive": false,
+        "unarchive": false,
+        "lock": false
+      },
+      "classificacaoEtaria": "Livre",
+      "instagram": "mortticiametal",
+      "facebook": "mortticiametal",
+      "youtube": "@Mortticia",
+      "site": "https://www.sympla.com.br/evento/morttfest-vi-mortticia-15-anos/3158885#event-location",
+      "subTitle": "Mortticia, The Truck on Fire's Band, Código Penal e Exequator",
+      "occurrences": [
+        11246
+      ],
+      "relatedOpportunities": [],
+      "terms": {
+        "tag": [],
+        "linguagem": [
+          "Música Popular",
+          "Outros"
+        ]
+      },
+      "metalists": [],
+      "files": {
+        "header": {
+          "id": 10515552,
+          "name": "mortticia-promo.png",
+          "mimeType": "image/png",
+          "url": "https://mapa.cultura.gov.br/files/event/21555/mortticia-promo.png",
+          "createTimestamp": {
+            "date": "2025-10-30 15:41:11.000000",
+            "timezone_type": 3,
+            "timezone": "Etc/GMT+3"
+          },
+          "description": null,
+          "transformations": {
+            "header": {
+              "id": 10515553,
+              "name": "mortticia-promo-36d4d4c56ab4b077dc321d30e4f3234e.png",
+              "mimeType": "image/png",
+              "url": "https://mapa.cultura.gov.br/files/event/21555/file/10515552/mortticia-promo-36d4d4c56ab4b077dc321d30e4f3234e.png",
+              "createTimestamp": {
+                "date": "2025-10-30 15:41:12.000000",
+                "timezone_type": 3,
+                "timezone": "Etc/GMT+3"
+              }
+            }
+          }
+        },
+        "avatar": {
+          "id": 10515554,
+          "name": "mortticia-mistakes.png",
+          "mimeType": "image/png",
+          "url": "https://mapa.cultura.gov.br/files/event/21555/mortticia-mistakes.png",
+          "createTimestamp": {
+            "date": "2025-10-30 15:42:02.000000",
+            "timezone_type": 3,
+            "timezone": "Etc/GMT+3"
+          },
+          "description": null,
+          "transformations": {
+            "avatarSmall": {
+              "id": 10515555,
+              "name": "mortticia-mistakes-eb10614f51358bb6eeb8d13831cf7200.png",
+              "mimeType": "image/png",
+              "url": "https://mapa.cultura.gov.br/files/event/21555/file/10515554/mortticia-mistakes-eb10614f51358bb6eeb8d13831cf7200.png",
+              "createTimestamp": {
+                "date": "2025-10-30 15:42:04.000000",
+                "timezone_type": 3,
+                "timezone": "Etc/GMT+3"
+              }
+            },
+            "avatarMedium": {
+              "id": 10515556,
+              "name": "mortticia-mistakes-ba1c48cfe486da2547a97a7df7dd9ac3.png",
+              "mimeType": "image/png",
+              "url": "https://mapa.cultura.gov.br/files/event/21555/file/10515554/mortticia-mistakes-ba1c48cfe486da2547a97a7df7dd9ac3.png",
+              "createTimestamp": {
+                "date": "2025-10-30 15:42:04.000000",
+                "timezone_type": 3,
+                "timezone": "Etc/GMT+3"
+              }
+            },
+            "avatarBig": {
+              "id": 10515557,
+              "name": "mortticia-mistakes-7be664b2c34748022687693a86a99d5e.png",
+              "mimeType": "image/png",
+              "url": "https://mapa.cultura.gov.br/files/event/21555/file/10515554/mortticia-mistakes-7be664b2c34748022687693a86a99d5e.png",
+              "createTimestamp": {
+                "date": "2025-10-30 15:42:05.000000",
+                "timezone_type": 3,
+                "timezone": "Etc/GMT+3"
+              }
+            }
+          }
+        },
+        "downloads": [
+          {
+            "id": 10515558,
+            "name": "morttfest6.jpg",
+            "mimeType": "image/jpeg",
+            "url": "https://mapa.cultura.gov.br/files/event/21555/morttfest6.jpg",
+            "createTimestamp": {
+              "date": "2025-10-30 15:43:34.000000",
+              "timezone_type": 3,
+              "timezone": "Etc/GMT+3"
+            },
+            "description": "Cartaz",
+            "transformations": null
+          }
+        ],
+        "gallery": [
+          {
+            "id": 10515559,
+            "name": "morttfest6-2.jpg",
+            "mimeType": "image/jpeg",
+            "url": "https://mapa.cultura.gov.br/files/event/21555/morttfest6-2.jpg",
+            "createTimestamp": {
+              "date": "2025-10-30 15:43:47.000000",
+              "timezone_type": 3,
+              "timezone": "Etc/GMT+3"
+            },
+            "description": null,
+            "transformations": {
+              "galleryThumb": {
+                "id": 10515560,
+                "name": "morttfest6-2-c4a0de7465ffb3a76ff3851ec5ece518.jpg",
+                "mimeType": "image/jpeg",
+                "url": "https://mapa.cultura.gov.br/files/event/21555/file/10515559/morttfest6-2-c4a0de7465ffb3a76ff3851ec5ece518.jpg",
+                "createTimestamp": {
+                  "date": "2025-10-30 15:43:47.000000",
+                  "timezone_type": 3,
+                  "timezone": "Etc/GMT+3"
+                }
+              },
+              "galleryFull": {
+                "id": 10515561,
+                "name": "morttfest6-2-4ee761505259d560e25a2bfbad42da4a.jpg",
+                "mimeType": "image/jpeg",
+                "url": "https://mapa.cultura.gov.br/files/event/21555/file/10515559/morttfest6-2-4ee761505259d560e25a2bfbad42da4a.jpg",
+                "createTimestamp": {
+                  "date": "2025-10-30 15:43:48.000000",
+                  "timezone_type": 3,
+                  "timezone": "Etc/GMT+3"
+                }
+              }
+            }
+          },
+          {
+            "id": 10678771,
+            "name": "img-20260215-wa0001-3-be154e4fab85bdf972e524a5deb83ce5.jpg",
+            "mimeType": "image/jpeg",
+            "url": "https://mapa.cultura.gov.br/files/event/21898/file/10678768/img-20260215-wa0001-3-be154e4fab85bdf972e524a5deb83ce5.jpg",
+            "createTimestamp": {
+              "date": "2026-02-18 14:12:33.000000",
+              "timezone_type": 3,
+              "timezone": "Etc/GMT+3"
+            }
+          }
+        ]
+      },
+      "relatedAgents": [],
+      "seals": [],
+      "type": {
+        "id": 1,
+        "name": "Padrão"
+      },
+      "subsiteId": null,
+      "registrationInfo": null,
+      "telefonePublico": null,
+      "preco": null,
+      "traducaoLibras": null,
+      "descricaoSonora": null,
+      "twitter": null,
+      "linkedin": null,
+      "vimeo": null,
+      "spotify": null,
+      "pinterest": null,
+      "tiktok": null,
+      "fediverso": null,
+      "event_attendance": null,
+      "spam_sent_email": null,
+      "spam_status": null,
+      "federativeEntityId": null,
+      "@entityType": "event"
+    },
+    {
+      "id": 22800,
+      "name": "Trilha Cultural no Morro Santana.",
+      "shortDescription": "A Trilha Cultural Comemorativa ao Qolla Raymi ocorre no Morro Santana , ponto mais alto de Porto Alegre e território sagrado dos povos Kaingang e Guarani Mbyá.\nA caminhada celebra a Chegada da primavera e a fertilidade da Pachamama, convidando à conexão com a biodiversidade local e culturas ancestrais. \n\n",
+      "longDescription": "Cronograma:\n13h encontro, grupo de condutores comunitários do morro Santana. \n14h conversatorio : Qolla Raymi, festa da primavera \n15h trilha da pedreira \n16h Oferenda a Pachamama com Elias Alejandro Ocelotepek & Chak'Hanan Ayllu. \n17h trilha do pôr do Sol com música ao Vivo.\n18h encerramento. \n\n\n\n\"Bom dia a todas, todos e todes!\nSejam muito bem-vindos à nossa Trilha Cultural Comemorativa ao \n*Qolla Raymi*.\nHoje é dia 12 de setembro. No calendário global, as Nações Unidas reservaram o dia de hoje para celebrar a Cooperação Sul-Sul, que exalta a união e o intercâmbio cultural entre os povos do Hemisfério Sul. E é exatamente isso o que estamos fazendo aqui: cruzando fronteiras invisíveis para trazer a sabedoria andina e conectá-la diretamente com a força viva da nossa terra.\nEstamos no Morro Santana, Apu Gãh Rê ,\no ponto mais alto de Porto Alegre, mas, \nacima de tudo, \num verdadeiro santuário da vida silvestre. \nEste morro é um guardião ecológico inestimável e um solo sagrado.\nPara os povos originários que habitam e protegem este território há séculos — como os Kaingang, os Xokleng e os Guarani Mbyá —, este não é apenas um lugar de lazer ou um mirante. Este morro é um Apu, um espírito guardião ancestral, o protetor das matas e das águas.\nAo longo da nossa subida, cruzaremos um encontro raro e precioso entre a riqueza da Mata Atlântica e a imensidão do Pampa. Convido cada um de vocês a aguçar os sentidos. Ao silenciarmos o barulho da cidade lá embaixo, começamos a ouvir a verdadeira voz do morro: o canto das aves nativas, o farfalhar das folhas com o movimento dos pequenos mamíferos e a dança dos polinizadores que celebram a vida.\nMais do que abrigar a fauna, este chão é a mãe das nossas águas. É das entranhas deste morro que brotam as nascentes puras e cristalinas que alimentam os arroios da nossa cidade. Os povos originários sempre nos ensinaram que a água é o sangue da terra e que nós não estamos apenas na natureza; nós somos parte dela.\nNosso caminhar hoje antecipa o Qolla Raymi, o festival andino do equinócio, que celebra a fertilidade da Mãe Terra, a Pachamama, e o princípio feminino da criação. Estamos no momento exato em que o inverno se despede, a seiva sobe pelas árvores, as sementes rompem o solo e a vida se renova. Celebrar isso aqui, no meio de setembro — cercados pelas reflexões do Dia da Amazônia e às vésperas da nossa Semana Farroupilha —, nos convida a caminhar em profundo equilíbrio com o meio ambiente.\nPor isso, convido todos a deixarem o ritmo acelerado da cidade. Que cada passo nesta trilha seja um ato de presença, respiração e reverência. Vamos subir com respeito a cada criatura, a cada folha e a cada gota de água que torna este santuário vivo. Que a nossa subida seja leve, e que o topo nos traga a clareza para este novo ciclo que se inicia.\nUma excelente trilha a todos, e que a Pachamama guie os nossos passos!\"\n------------------------------\n\nAtenciosamente:\nEquipe de condutores\nTrilha Cultural. \n",
+      "rules": null,
+      "createTimestamp": {
+        "date": "2026-08-11 14:41:02.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "status": 1,
+      "updateTimestamp": {
+        "date": "2026-08-12 17:29:31.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "owner": 25088612,
+      "project": null,
+      "subsite": 4,
+      "currentUserPermissions": {
+        "@control": false,
+        "create": false,
+        "modify": false,
+        "unpublish": false,
+        "publish": false,
+        "view": true,
+        "remove": false,
+        "_control": false,
+        "viewPrivateFiles": false,
+        "changeOwner": false,
+        "viewPrivateData": false,
+        "modifyReadonlyData": false,
+        "createAgentRelation": false,
+        "createAgentRelationWithControl": false,
+        "removeAgentRelation": false,
+        "removeAgentRelationWithControl": false,
+        "createSealRelation": false,
+        "removeSealRelation": false,
+        "destroy": false,
+        "archive": false,
+        "unarchive": false,
+        "lock": false
+      },
+      "classificacaoEtaria": "Livre",
+      "subTitle": "Qolla Raymi. ",
+      "registrationInfo": "Informações e Inscrição com Julio Cruz / Condutor Comunitário. ",
+      "telefonePublico": "(51) 9442-1519",
+      "event_attendance": 20,
+      "occurrences": [
+        12240
+      ],
+      "relatedOpportunities": [],
+      "terms": {
+        "tag": [],
+        "linguagem": [
+          "Cultura Indígena",
+          "Cultura Tradicional",
+          "Palestra, Debate ou Encontro",
+          "Música Popular"
+        ]
+      },
+      "metalists": [],
+      "files": {
+        "header": {
+          "id": 11134397,
+          "name": "screenshot-20260811-144935-instagram.jpg",
+          "mimeType": "image/jpeg",
+          "url": "https://mapa.cultura.gov.br/files/event/22800/screenshot-20260811-144935-instagram.jpg",
+          "createTimestamp": {
+            "date": "2026-08-11 15:08:39.000000",
+            "timezone_type": 3,
+            "timezone": "Etc/GMT+3"
+          },
+          "description": null,
+          "transformations": {
+            "header": {
+              "id": 11134398,
+              "name": "screenshot-20260811-144935-instagram-137c7e20ee65d67bbed9f144fcf72dd8.jpg",
+              "mimeType": "image/jpeg",
+              "url": "https://mapa.cultura.gov.br/files/event/22800/file/11134397/screenshot-20260811-144935-instagram-137c7e20ee65d67bbed9f144fcf72dd8.jpg",
+              "createTimestamp": {
+                "date": "2026-08-11 15:08:39.000000",
+                "timezone_type": 3,
+                "timezone": "Etc/GMT+3"
+              }
+            }
+          }
+        },
+        "avatar": {
+          "id": 11134576,
+          "name": "screenshot-20260811-153526-gallery.jpg",
+          "mimeType": "image/jpeg",
+          "url": "https://mapa.cultura.gov.br/files/event/22800/screenshot-20260811-153526-gallery.jpg",
+          "createTimestamp": {
+            "date": "2026-08-11 15:41:02.000000",
+            "timezone_type": 3,
+            "timezone": "Etc/GMT+3"
+          },
+          "description": null,
+          "transformations": {
+            "avatarSmall": {
+              "id": 11134577,
+              "name": "screenshot-20260811-153526-gallery-ab078d2e95c0a80e069320cee55c4826.jpg",
+              "mimeType": "image/jpeg",
+              "url": "https://mapa.cultura.gov.br/files/event/22800/file/11134576/screenshot-20260811-153526-gallery-ab078d2e95c0a80e069320cee55c4826.jpg",
+              "createTimestamp": {
+                "date": "2026-08-11 15:41:02.000000",
+                "timezone_type": 3,
+                "timezone": "Etc/GMT+3"
+              }
+            },
+            "avatarMedium": {
+              "id": 11134578,
+              "name": "screenshot-20260811-153526-gallery-03ebf0011631ceff44b79b8e7e38cf14.jpg",
+              "mimeType": "image/jpeg",
+              "url": "https://mapa.cultura.gov.br/files/event/22800/file/11134576/screenshot-20260811-153526-gallery-03ebf0011631ceff44b79b8e7e38cf14.jpg",
+              "createTimestamp": {
+                "date": "2026-08-11 15:41:02.000000",
+                "timezone_type": 3,
+                "timezone": "Etc/GMT+3"
+              }
+            },
+            "avatarBig": {
+              "id": 11134579,
+              "name": "screenshot-20260811-153526-gallery-0aa23c098cdb0cc7c711cfa405c37bdd.jpg",
+              "mimeType": "image/jpeg",
+              "url": "https://mapa.cultura.gov.br/files/event/22800/file/11134576/screenshot-20260811-153526-gallery-0aa23c098cdb0cc7c711cfa405c37bdd.jpg",
+              "createTimestamp": {
+                "date": "2026-08-11 15:41:02.000000",
+                "timezone_type": 3,
+                "timezone": "Etc/GMT+3"
+              }
+            }
+          }
+        }
+      },
+      "relatedAgents": [],
+      "seals": [],
+      "type": {
+        "id": 1,
+        "name": "Padrão"
+      },
+      "subsiteId": null,
+      "preco": null,
+      "traducaoLibras": null,
+      "descricaoSonora": null,
+      "site": null,
+      "facebook": null,
+      "twitter": null,
+      "instagram": null,
+      "linkedin": null,
+      "vimeo": null,
+      "spotify": null,
+      "youtube": null,
+      "pinterest": null,
+      "tiktok": null,
+      "fediverso": null,
+      "spam_sent_email": null,
+      "spam_status": null,
+      "federativeEntityId": null,
+      "@entityType": "event"
+    }
+  ],
+  "event_occurrences": [
+    {
+      "id": 11246,
+      "startsOn": {
+        "date": "2025-11-15 00:00:00.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "endsOn": null,
+      "startsAt": {
+        "date": "2025-11-15 18:00:00.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "endsAt": {
+        "date": "2025-11-15 18:00:00.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "frequency": "once",
+      "separation": 1,
+      "count": null,
+      "until": null,
+      "description": "Dia 15 de Novembro de 2025 das 18:00 às 00:00",
+      "price": "R$ 25,00",
+      "priceInfo": "Taxa de Serviço Adicional",
+      "timezoneName": "Etc/UTC",
+      "eventId": 21555,
+      "spaceId": 104427,
+      "rule": {
+        "startsOn": "2025-11-15",
+        "startsAt": "18:00",
+        "endsAt": "18:00",
+        "frequency": "once",
+        "description": "Dia 15 de Novembro de 2025 das 18:00 às 00:00",
+        "price": "R$ 25,00",
+        "priceInfo": "Taxa de Serviço Adicional",
+        "spaceId": 104427,
+        "space": 104427,
+        "until": null,
+        "duration": 0,
+        "day": null
+      },
+      "status": 1,
+      "event": 21555,
+      "space": 104427,
+      "@entityType": "eventoccurrence"
+    },
+    {
+      "id": 12240,
+      "startsOn": {
+        "date": "2026-09-20 00:00:00.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "endsOn": null,
+      "startsAt": {
+        "date": "2026-09-20 13:00:00.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "endsAt": {
+        "date": "2026-09-20 13:00:00.000000",
+        "timezone_type": 3,
+        "timezone": "Etc/GMT+3"
+      },
+      "frequency": "once",
+      "separation": 1,
+      "count": null,
+      "until": null,
+      "description": "Dia 20 de Setembro de 2026 das 13:00 às 18:00",
+      "price": "R$ 70,00",
+      "priceInfo": "Confirmar inscrição via WhatsApp: +55 51 9442-1519 ( Júlio Cruz / Condutor comunitário)",
+      "timezoneName": "Etc/UTC",
+      "eventId": 22800,
+      "spaceId": 117013,
+      "rule": {
+        "startsOn": "2026-09-20",
+        "startsAt": "13:00",
+        "endsAt": "13:00",
+        "frequency": "once",
+        "description": "Dia 20 de Setembro de 2026 das 13:00 às 18:00",
+        "price": "R$ 70,00",
+        "priceInfo": "Confirmar inscrição via WhatsApp: +55 51 9442-1519 ( Júlio Cruz / Condutor comunitário)",
+        "spaceId": 117013,
+        "space": 117013,
+        "until": null,
+        "duration": 0,
+        "day": null
+      },
+      "status": 1,
+      "event": 22800,
+      "space": 117013,
+      "@entityType": "eventoccurrence"
+    }
+  ]
+}

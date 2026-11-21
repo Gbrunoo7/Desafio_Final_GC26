@@ -110,7 +110,8 @@ Flutter -> FastAPI -> Supabase
 
 ```text
 backend/   API FastAPI e regras do T3
-data/      exemplos e documentação dos dados do projeto
+data/      exemplos compartilhados e contrato dos dados
+t2/        coleta, amostras, testes e documentação do T2
 docs/      arquitetura e contratos
 mobile/    futuro aplicativo Flutter (T4)
 prompts/   templates versionados de IA
@@ -120,7 +121,7 @@ assets/    imagens do projeto
 ## Divisão do trabalho
 
 - **T1 — Dados:** limpeza, padronização, EDA antes/depois e apoio aos testes dos roteiros.
-- **T2 — Coleta e banco:** API do Mapa da Cultura, Overpass, Supabase, upsert/inativação e GitHub Actions.
+- **T2 — Coleta e banco:** API do Mapa da Cultura, Overpass, Supabase, upsert/inativação e GitHub Actions ([pasta e documentação](t2/README.md)).
 - **T3 — Backend e IA:** FastAPI, Supabase, Open-Meteo, filtros rígidos, prompts, cálculo e troca de parada.
 - **T4 — Mobile:** voz/texto, mapa, GPS, exportação para mapas, troca e feedback local.
 
