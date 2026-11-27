@@ -3,17 +3,30 @@
 Esta pasta reúne implementações, amostras, testes e documentação relacionados ao T2.
 O contrato de dados compartilhado continua em [`docs/contrato-dados.md`](../docs/contrato-dados.md).
 
-## Conteúdo atual
+## Conteúdo
 
 ```text
 t2/
-  collect_mapa_cultura.py
-  samples/
-    mapa_cultura_porto_alegre.json
-  tests/
-    test_collect_mapa_cultura.py
-  raw/  exportações completas locais, ignoradas pelo Git
+  collect_mapa_cultura.py   coletor do Mapa da Cultura (pronto)
+  supabase/schema.sql       tabela `lugares` com as travas do contrato
+  samples/                  amostra pequena para o T1
+  tests/                    testes do coletor
+  raw/                      exportações completas locais, ignoradas pelo Git
 ```
+
+## Pendências do T2
+
+- [x] Coleta do Mapa da Cultura.
+- [x] Schema do Supabase com travas de contrato.
+- [ ] Coleta do Overpass/OpenStreetMap (cafeterias, parques, restaurantes, lazer).
+- [ ] Upsert por `(fonte, id_origem)` e inativação de eventos vencidos.
+- [ ] Ligar coleta → limpeza (T1) → upsert no [pipeline diário](../.github/workflows/pipeline-dados.yml).
+
+## Banco
+
+Execute [`supabase/schema.sql`](./supabase/schema.sql) no SQL Editor do Supabase. O backend lê
+com a chave `anon` apenas registros ativos (RLS); o pipeline grava com a `service_role`, que deve
+ficar só nos secrets do GitHub (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
 
 O coletor do issue [#6 — Coleta de Espaços e Eventos Culturais](https://github.com/Gbrunoo7/Desafio_Final_GC26/issues/6)
 consulta a API pública do [Mapas Culturais](https://mapa.cultura.gov.br/). Filtra espaços

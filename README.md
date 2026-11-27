@@ -1,4 +1,4 @@
-<h1 align="center"> <span style="color:blue">DESAFIO FINAL GC 26</span> - NotebookForense</h1>
+<h1 align="center"> <span style="color:blue">DESAFIO FINAL GC 26</span> — Itinerários Personalizados</h1>
 
 <p align="left-center">
   <img src="./assets/iadados.png" width="250">
@@ -37,95 +37,73 @@
   </tr>
 </table>
 
-# Desafio GC Gerdau App
+# Itinerários Personalizados — MVP
 
-# IN PROGRESS
+> Em desenvolvimento. Escopo completo em [docs/mvp.md](docs/mvp.md).
 
+Solução hiperpersonalizada de lazer e turismo: o usuário diz o que quer fazer e recebe um roteiro acessível de até cinco paradas, combinando espaços e eventos culturais com cafeterias, parques e restaurantes, sem precisar planejar.
 
-# MVP — Itinerários Personalizados
+**Pergunta essencial:** como facilitar a descoberta e a combinação de eventos e locais de lazer de forma personalizada e acessível, sem sobrecarregar o usuário na etapa de planejamento?
 
-Solução hiperpersonalizada para descoberta e combinação de eventos e locais de lazer, criando roteiros acessíveis de até cinco paradas sem sobrecarregar o usuário no planejamento.
+## Funcionalidades
 
-## Integrantes
-
-- Adrielly Santos de Araújo
-- Gabriel Bruno Oliveira
-- Nickolas Matheus
-- Gabriela Fagundes de Mattos
-- Wesley Stark Ferreira
-
-## Problema e solução
-
-**Pergunta essencial:** como facilitar a descoberta e combinação de eventos e locais de lazer de forma personalizada e acessível?
-
-O MVP usa perfil, texto ou voz, localização, restrições de acessibilidade e previsão do tempo para gerar um itinerário coerente. O usuário pode trocar uma parada sem refazer o restante do passeio.
-
-## Funcionalidades do MVP
-
-- Entrada por voz, texto ou seleção rápida.
-- Roteiro de até cinco paradas.
-- Integração de espaços culturais, eventos, cafeterias, parques e restaurantes.
-- Filtros rígidos para acessibilidade, data, ambiente e rejeições locais.
-- Resumo de custo e tempo estimados.
-- Tags padronizadas e tags extras.
-- Troca individual de parada.
-- Mapa com localização do usuário e paradas.
-- Abertura da parada no Google Maps ou Waze.
-- Feedback “Gostei / Não gostei” armazenado localmente.
-
-## Fontes e integrações
-
-- API do Mapa da Cultura: espaços e eventos culturais.
-- OpenStreetMap/Overpass: cafeterias, parques, restaurantes e locais de lazer.
-- Open-Meteo: previsão do tempo usada pelo backend.
-- API de LLM: interpretação e escolha entre candidatos já filtrados.
-- Google Maps e Waze: links externos de navegação.
-
-O aplicativo mobile não consulta o banco ou APIs externas de dados diretamente.
+- Entrada por voz (transcrita no celular), texto ou seleção rápida.
+- Roteiro de até 5 paradas escolhido pela IA, considerando perfil, acessibilidade e previsão do tempo.
+- Resumo de custo e tempo totais.
+- Tags padronizadas.
+- Troca de uma única parada mantendo o restante.
+- Mapa com a posição do usuário, as paradas e a distância.
+- Abertura de cada parada no Google Maps ou no Waze.
+- Feedback "Gostei / Não gostei" salvo no aparelho.
 
 ## Arquitetura
 
-O sistema trabalha em dois tempos:
+```text
+Segundo plano (GitHub Actions, diário)
+  Mapa da Cultura + Overpass -> limpeza (T1) -> upsert/inativação -> Supabase
 
-1. **Segundo plano:** GitHub Actions coleta, limpa, padroniza e atualiza dados no Supabase diariamente.
-2. **Tempo real:** Flutter envia texto/voz, GPS e feedback local; FastAPI consulta dados ativos, aplica filtros, consulta o tempo e pede à IA que ordene até cinco candidatos válidos.
+Tempo real
+  Flutter --texto, GPS, feedback--> FastAPI -> Supabase   (locais ativos)
+                                           -> Open-Meteo (previsão)
+                                           -> API de LLM (escolhe entre candidatos filtrados)
+```
+
+O aplicativo nunca acessa o banco nem as APIs de dados diretamente. A IA só escolhe entre candidatos que passaram pelos filtros rígidos, e a resposta dela é validada.
+
+## Organização do repositório
 
 ```text
-Flutter -> FastAPI -> Supabase
-                 -> Open-Meteo
-                 -> API de LLM
+.github/workflows/  CI dos testes e pipeline diário de dados (T2)
+backend/            API FastAPI, filtros rígidos e IA (T3)
+data/               exemplos pequenos no formato do contrato
+docs/               MVP, arquitetura, contratos e plano de testes
+mobile/             aplicativo Flutter (T4)
+prompts/            templates versionados da IA (T3)
+t1/                 limpeza, padronização e EDA
+t2/                 coleta, schema do Supabase e upsert
+assets/             imagens do README
 ```
+
+## Divisão do trabalho
+
+| Frente | Escopo |
+|---|---|
+| [T1 — Limpeza e EDA](t1/README.md) | EDA antes/depois, módulo de limpeza e padronização, apoio aos testes da IA. |
+| [T2 — Coleta, banco e automação](t2/README.md) | Mapa da Cultura, Overpass, Supabase com travas de contrato, upsert/inativação, GitHub Actions. |
+| [T3 — Backend e IA](docs/arquitetura-t3.md) | FastAPI, Supabase, Open-Meteo, filtros rígidos, prompts, custo/tempo e troca de parada. |
+| [T4 — Mobile](mobile/README.md) | Voz/texto, itinerário, mapa e GPS, Maps/Waze, troca de parada, feedback local. |
 
 ## Tecnologias
 
 | Camada | Tecnologias |
 |---|---|
 | Coleta, limpeza e EDA | Python, Pandas, Jupyter Notebook |
-| Banco oficial | Supabase/PostgreSQL |
+| Banco oficial | Supabase (PostgreSQL) |
 | Automação | GitHub Actions |
 | Backend e IA | Python, FastAPI, Pydantic, Open-Meteo, API de LLM |
 | Mobile | Flutter/Dart, speech_to_text, flutter_map, geolocator, url_launcher, shared_preferences |
 
-## Organização do repositório
-
-```text
-backend/   API FastAPI e regras do T3
-data/      exemplos compartilhados e contrato dos dados
-t2/        coleta, amostras, testes e documentação do T2
-docs/      arquitetura e contratos
-mobile/    futuro aplicativo Flutter (T4)
-prompts/   templates versionados de IA
-assets/    imagens do projeto
-```
-
-## Divisão do trabalho
-
-- **T1 — Dados:** limpeza, padronização, EDA antes/depois e apoio aos testes dos roteiros.
-- **T2 — Coleta e banco:** API do Mapa da Cultura, Overpass, Supabase, upsert/inativação e GitHub Actions ([pasta e documentação](t2/README.md)).
-- **T3 — Backend e IA:** FastAPI, Supabase, Open-Meteo, filtros rígidos, prompts, cálculo e troca de parada.
-- **T4 — Mobile:** voz/texto, mapa, GPS, exportação para mapas, troca e feedback local.
-
-## Executar o backend atual
+## Executar o backend
 
 ```bash
 cd backend
@@ -136,18 +114,19 @@ cp .env.example .env
 uvicorn app.main:app --reload
 ```
 
-Documentação: `http://127.0.0.1:8000/docs`
+Documentação interativa: `http://127.0.0.1:8000/docs`
 
 ## Testes
 
 ```bash
-cd backend
-.venv/bin/pytest -q
+cd backend && .venv/bin/pytest -q      # backend
+python -m pytest t2/tests -q           # coleta (na raiz)
 ```
 
-## Documentação técnica
+## Documentação
 
+- [MVP completo](docs/mvp.md)
+- [Contrato dos dados](docs/contrato-dados.md)
 - [Arquitetura do T3](docs/arquitetura-t3.md)
 - [Contrato da API](docs/contrato-api-t3.md)
-- [Contrato dos dados](docs/contrato-dados.md)
 - [Plano de testes](docs/plano-testes-t3.md)

@@ -13,7 +13,8 @@ O T3 expõe uma API FastAPI que gera itinerários hiperpersonalizados a partir d
 - Permitir apenas candidatos elegíveis ao modelo de linguagem.
 - Validar que a IA retornou IDs existentes e até cinco paradas.
 - Calcular custo e tempo estimados.
-- Trocar apenas uma parada solicitada pelo usuário.
+- Trocar apenas uma parada solicitada pelo usuário a partir do estado enviado na requisição.
+- Não persistir sessões ou roteiros para viabilizar a troca.
 
 O backend não coleta APIs de dados, não atualiza eventos vencidos e não consulta banco diretamente no aplicativo mobile.
 
@@ -44,11 +45,20 @@ O GitHub Actions executa o pipeline criado pelos T1/T2: coleta Mapa da Cultura e
 7. O backend valida IDs, custo, tempo e limite de cinco paradas.
 8. O JSON é devolvido ao Flutter.
 
+### Troca stateless
+
+1. O Flutter envia os filtros originais, as paradas atuais e o índice a substituir.
+2. O backend aplica novamente filtros rígidos e exclui o local atual e rejeitados.
+3. O backend escolhe uma substituta elegível e valida o contrato completo do lugar.
+4. O backend substitui somente a posição informada e devolve a lista atualizada.
+5. Nenhum roteiro anterior precisa existir no servidor ou sobreviver a reinicializações.
+
 ## Endpoints
 
 - `GET /health`: estado da API.
 - `POST /itineraries`: gera um roteiro.
-- `POST /itineraries/{itinerary_id}/stops/{stop_index}/replace`: troca uma parada.
+- `POST /itineraries/stops/replace`: troca uma parada sem estado persistido.
+- `POST /itineraries/{itinerary_id}/stops/{stop_index}/replace`: alias compatível que recebe o mesmo payload stateless.
 
 ## Integrações externas
 
@@ -67,5 +77,6 @@ A IA não pode criar candidatos, URLs ou coordenadas. Ela recebe apenas lugares 
 - Um único serviço FastAPI.
 - Nenhum microserviço ou fila nesta fase.
 - Nenhum cache persistente sem necessidade comprovada.
+- Nenhuma persistência de sessão ou roteiro para troca.
 - Nenhuma abstração genérica de banco.
 - Variáveis de ambiente como configuração única.

@@ -1,6 +1,8 @@
 # Contrato dos dados prioritários
 
-Este documento define o esquema mínimo compartilhado entre T1, T2 e T3. Novas colunas exigem alinhamento prévio da equipe.
+Este documento define o esquema mínimo compartilhado entre T1, T2 e T3. Informações extras úteis encontradas nas APIs podem ir para `tags_extras` sem quebrar o sistema; qualquer criação ou renomeação de coluna fora disso precisa ser combinada com o grupo.
+
+A tabela correspondente, com as travas do contrato, está em [`t2/supabase/schema.sql`](../t2/supabase/schema.sql).
 
 ## Campos obrigatórios
 
@@ -10,7 +12,7 @@ Este documento define o esquema mínimo compartilhado entre T1, T2 e T3. Novas c
 | `fonte` | texto | Não |
 | `tipo` | `local_fixo` ou `evento` | Não |
 | `nome` | texto | Não |
-| `categoria` | texto | Não |
+| `categoria` | texto (ex.: museu, evento, cafeteria, parque, restaurante) | Não |
 | `endereco` | texto | Não |
 | `latitude` | float | Não |
 | `longitude` | float | Não |
@@ -25,11 +27,11 @@ Este documento define o esquema mínimo compartilhado entre T1, T2 e T3. Novas c
 | `horario_funcionamento.texto_original` | texto | Sim |
 | `acessibilidade.selo` | `confirmada`, `parcial` ou `nao_informada` | Não |
 | `acessibilidade.tem_rampa` | `sim`, `nao` ou `nao_informado` | Não |
-| `acessibilidade.outros_itens` | lista de texto | Não |
+| `acessibilidade.outros_itens` | lista de texto | Não (pode ser `[]`) |
 | `valor_estimado` | float | Sim |
 | `descricao` | texto | Sim |
 | `link_origem` | URL | Sim |
-| `tags_extras` | lista de texto | Não |
+| `tags_extras` | lista de texto | Não (pode ser `[]`) |
 
 ## Regras do T1
 
