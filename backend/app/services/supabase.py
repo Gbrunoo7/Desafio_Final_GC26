@@ -1,5 +1,7 @@
 """Leitura dos dados normalizados no Supabase (API REST do PostgREST)."""
 
+from urllib.parse import urlparse
+
 import httpx
 
 from app.config import settings
@@ -7,13 +9,24 @@ from app.errors import DataSourceError
 
 PAGE_SIZE = 1000  # limite padrão de linhas por requisição no Supabase
 TIMEOUT_SECONDS = 10.0
+LOCAL_HOSTS = {"localhost", "127.0.0.1"}
+
+
+def validate_supabase_url(url: str) -> str:
+    """Exige https; http só é aceito para o Supabase local (supabase start)."""
+    parsed = urlparse(url)
+    if parsed.scheme == "https" and parsed.hostname:
+        return url.rstrip("/")
+    if parsed.scheme == "http" and parsed.hostname in LOCAL_HOSTS:
+        return url.rstrip("/")
+    raise DataSourceError("SUPABASE_URL deve usar https")
 
 
 async def fetch_active_rows(*, client: httpx.AsyncClient | None = None) -> list[dict]:
     if not settings.supabase_url or not settings.supabase_anon_key:
         raise DataSourceError("Supabase não configurado")
 
-    url = f"{settings.supabase_url.rstrip('/')}/rest/v1/{settings.supabase_table}"
+    url = f"{validate_supabase_url(settings.supabase_url)}/rest/v1/{settings.supabase_table}"
     headers = {
         "apikey": settings.supabase_anon_key,
         "Authorization": f"Bearer {settings.supabase_anon_key}",

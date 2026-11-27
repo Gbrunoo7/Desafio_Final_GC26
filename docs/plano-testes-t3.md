@@ -29,6 +29,8 @@ Todos rodam sem rede: `tests/conftest.py` substitui fonte de dados, clima e IA.
 - IA indisponível, resposta com lugar inventado ou acima do orçamento: roteiro por regras. ✅
 - Troca sem `candidates` busca lugares na fonte de dados. ✅
 - Supabase: paginação, filtro `ativo=eq.true` e erro HTTP viram `DataSourceError`. ✅
+- Supabase: timeout vira `DataSourceError`; `SUPABASE_URL` sem https é recusada (exceto localhost). ✅
+- Inativos devolvidos pela fonte (Supabase ou arquivo) são descartados e nunca chegam ao roteiro. ✅
 - Troca reiniciada em outro processo continua válida porque recebe o estado no payload. ✅
 
 ## Executar
