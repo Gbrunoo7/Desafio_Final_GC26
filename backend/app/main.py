@@ -1,10 +1,14 @@
 import logging
 
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from typing import Annotated
+
+from fastapi import Body, Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 
 from app.errors import DataSourceError
+from app.examples import CREATE_EXAMPLES, REPLACE_EXAMPLES
 from app.schemas import (
+    ErrorResponse,
     ItineraryRequest,
     ItineraryResponse,
     ReplaceStopRequest,
@@ -22,7 +26,38 @@ from app.services.weather import fetch_forecast
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Itinerários Personalizados — T3", version="0.3.0")
+DESCRIPTION = """
+Backend do MVP **Itinerários Personalizados**: gera roteiros de lazer de até 5 paradas em
+Porto Alegre a partir do pedido do usuário, da localização, da acessibilidade e da previsão
+do tempo.
+
+- Os lugares vêm do Supabase ou, sem ele configurado, de `data/lugares_exemplo.json`.
+- A IA só escolhe entre candidatos que passaram pelos filtros rígidos; sem IA, ou se a
+  resposta dela for recusada, o roteiro é montado por regras.
+- Estimativas são honestas: preço desconhecido é `null` e o deslocamento só é calculado
+  com o meio de transporte informado. Avisos para o usuário vêm em `notes`.
+
+Contrato detalhado: `docs/contrato-api-t3.md`.
+"""
+
+TAGS = [
+    {"name": "Roteiros", "description": "Geração e troca de paradas."},
+    {"name": "Sistema", "description": "Estado da API."},
+]
+
+ERRORS = {
+    404: {"model": ErrorResponse, "description": "Nenhum lugar elegível para os filtros."},
+    422: {"description": "Entrada inválida (campos, limites ou índice inexistente)."},
+    502: {"model": ErrorResponse, "description": "Fonte de dados indisponível."},
+    500: {"model": ErrorResponse, "description": "Erro interno inesperado."},
+}
+
+app = FastAPI(
+    title="Itinerários Personalizados — API",
+    version="0.4.0",
+    description=DESCRIPTION,
+    openapi_tags=TAGS,
+)
 
 
 # Dependências substituíveis nos testes (app.dependency_overrides).
@@ -56,14 +91,31 @@ async def unexpected_error(_: Request, error: Exception):
     )
 
 
-@app.get("/health")
+@app.get(
+    "/health",
+    tags=["Sistema"],
+    summary="Verificar se a API está no ar",
+    description="Retorna `{\"status\": \"ok\"}` quando o serviço responde.",
+)
 def health():
     return {"status": "ok"}
 
 
-@app.post("/itineraries", response_model=ItineraryResponse)
+@app.post(
+    "/itineraries",
+    response_model=ItineraryResponse,
+    tags=["Roteiros"],
+    summary="Gerar roteiro de até 5 paradas",
+    description=(
+        "Lê os lugares ativos, consulta a previsão do tempo, aplica os filtros rígidos "
+        "(acessibilidade, chuva, horário, agenda, orçamento e rejeitados) e escolhe as paradas "
+        "pela IA ou por regras. Eventos no mesmo local de outra parada contam como uma só. "
+        "Falhas na previsão ou na IA não geram erro: o roteiro segue com fallback."
+    ),
+    responses=ERRORS,
+)
 async def create_itinerary_route(
-    request: ItineraryRequest,
+    request: Annotated[ItineraryRequest, Body(openapi_examples=CREATE_EXAMPLES)],
     load_places: PlacesLoader = Depends(get_places_loader),
     fetch_weather: WeatherFetcher = Depends(get_weather_fetcher),
     llm: LLMClient | None = Depends(get_llm),
@@ -88,9 +140,24 @@ async def _replace(request, itinerary_id, load_places, fetch_weather):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
 
 
-@app.post("/itineraries/stops/replace", response_model=ReplaceStopResponse)
+REPLACE_DESCRIPTION = (
+    "Operação stateless: o app envia os filtros originais, as paradas atuais e a posição a "
+    "trocar. Aplica os mesmos filtros da criação, considera o orçamento restante, evita lugares "
+    "já no roteiro e escolhe a opção que combina com as preferências e está mais perto da "
+    "parada trocada. Só essa posição muda; distâncias e totais são recalculados."
+)
+
+
+@app.post(
+    "/itineraries/stops/replace",
+    response_model=ReplaceStopResponse,
+    tags=["Roteiros"],
+    summary="Trocar uma parada",
+    description=REPLACE_DESCRIPTION,
+    responses=ERRORS,
+)
 async def replace_stop_route(
-    request: ReplaceStopRequest,
+    request: Annotated[ReplaceStopRequest, Body(openapi_examples=REPLACE_EXAMPLES)],
     load_places: PlacesLoader = Depends(get_places_loader),
     fetch_weather: WeatherFetcher = Depends(get_weather_fetcher),
 ):
@@ -100,11 +167,17 @@ async def replace_stop_route(
 @app.post(
     "/itineraries/{itinerary_id}/stops/{stop_index}/replace",
     response_model=ReplaceStopResponse,
+    tags=["Roteiros"],
+    summary="Trocar uma parada (rota de compatibilidade)",
+    description=REPLACE_DESCRIPTION
+    + " Mesmo corpo da rota principal; devolve o `itinerary_id` da URL. "
+    "`stop_index` da URL deve ser igual ao do corpo.",
+    responses=ERRORS,
 )
 async def replace_stop_legacy_route(
     itinerary_id: str,
     stop_index: int,
-    request: ReplaceStopRequest,
+    request: Annotated[ReplaceStopRequest, Body(openapi_examples=REPLACE_EXAMPLES)],
     load_places: PlacesLoader = Depends(get_places_loader),
     fetch_weather: WeatherFetcher = Depends(get_weather_fetcher),
 ):
