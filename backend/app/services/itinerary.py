@@ -1,4 +1,428 @@
-"""Filtros rígidos e cálculos de custo e tempo."""
+"""Filtros rígidos, montagem do roteiro por regras e cálculos de custo, tempo e distância."""
+
+import unicodedata
+from datetime import date, datetime
+from math import asin, cos, radians, sin, sqrt
+
+from app.schemas import (
+    AccessibilitySeal,
+    CostType,
+    Environment,
+    ItineraryRequest,
+    ItineraryStop,
+    Location,
+    Place,
+    PlaceType,
+    RampStatus,
+    ReplaceStopRequest,
+    ScheduleStatus,
+    TransportMode,
+)
+
+WEEKDAY_KEYS = ("seg", "ter", "qua", "qui", "sex", "sab", "dom")
+
+# Evento a até esta distância de outro item é considerado no mesmo local (uma parada só).
+SAME_VENUE_KM = 0.05
+
+# Velocidade média (km/h) e fator de desvio sobre a linha reta, por meio de transporte.
+# Estimativas grosseiras para cidade; não consideram trânsito nem espera real.
+TRAVEL_SPEED_KMH = {
+    TransportMode.a_pe: 4.5,
+    TransportMode.bicicleta: 12.0,
+    TransportMode.transporte_publico: 15.0,
+    TransportMode.carro: 22.0,
+}
+ROUTE_DETOUR_FACTOR = 1.3
+
+# Pesos da montagem por regras, em km equivalentes de deslocamento.
+REPEATED_CATEGORY_PENALTY_KM = 3.0
+PREFERENCE_BONUS_KM = 2.0
+
+# Palavras comuns no pedido do usuário que apontam para uma categoria.
+SYNONYMS = {
+    "cafe": "cafeteria",
+    "almoco": "restaurante",
+    "almocar": "restaurante",
+    "jantar": "restaurante",
+    "comer": "restaurante",
+    "natureza": "parque",
+    "ar livre": "parque",
+    "arte": "museu",
+    "peca": "teatro",
+    "livro": "biblioteca",
+}
 
 
-# Aplicar todos os filtros antes de enviar candidatos à IA.
+def normalize(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
+
+
+def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Distância em linha reta (Haversine)."""
+    lat1, lon1, lat2, lon2 = map(radians, (lat1, lon1, lat2, lon2))
+    a = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
+    return 2 * 6371.0 * asin(sqrt(a))
+
+
+def distance_between(origin: Location | Place, place: Place) -> float:
+    return distance_km(origin.latitude, origin.longitude, place.latitude, place.longitude)
+
+
+# ---------------------------------------------------------------- filtros rígidos
+
+
+def is_open_on(place: Place, day: date) -> bool:
+    """Só considera fechado quando o horário estruturado diz isso; não inventa fechamento."""
+    schedule = place.horario_funcionamento
+    if schedule.status != ScheduleStatus.estruturado or not schedule.dias:
+        return True
+    key = WEEKDAY_KEYS[day.weekday()]
+    if key not in schedule.dias:
+        return True
+    return schedule.dias[key] is not None
+
+
+def _parse_agenda_date(value) -> date | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value).date()
+    except ValueError:
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return None
+
+
+def is_event_on(place: Place, day: date) -> bool:
+    """Evento só entra se a data pedida estiver entre `inicio` e `fim` da agenda.
+
+    Formato de agenda proposto ao T1/T2: {"inicio": ISO 8601, "fim": ISO 8601}.
+    Se a agenda não tiver esses campos, o evento não é descartado por data.
+    """
+    if place.tipo != PlaceType.evento or not place.agenda_evento:
+        return True
+    start = _parse_agenda_date(place.agenda_evento.get("inicio"))
+    end = _parse_agenda_date(place.agenda_evento.get("fim"))
+    if start and day < start:
+        return False
+    if end and day > end:
+        return False
+    return True
+
+
+def is_accessible(place: Place) -> bool:
+    if place.acessibilidade.tem_rampa == RampStatus.nao:
+        return False
+    return place.acessibilidade.selo != AccessibilitySeal.nao_informada
+
+
+def fits_budget(place: Place, remaining_budget: float) -> bool:
+    if place.valor_estimado is not None:
+        return place.valor_estimado <= remaining_budget
+    # Pago sem valor conhecido só é aceito se ainda houver algum orçamento.
+    if place.custo_tipo == CostType.pago:
+        return remaining_budget > 0
+    return True
+
+
+def known_cost(place: Place) -> float | None:
+    """Preço conhecido do lugar; None quando não há dados (nunca assume gratuito)."""
+    if place.valor_estimado is not None:
+        return place.valor_estimado
+    if place.custo_tipo == CostType.gratis:
+        return 0.0
+    return None
+
+
+def is_same_venue(a: Place, b: Place) -> bool:
+    """Evento no mesmo endereço físico de outro item conta como a mesma parada."""
+    if PlaceType.evento not in (a.tipo, b.tipo):
+        return False
+    return distance_between(a, b) <= SAME_VENUE_KM
+
+
+def matches_preferences(place: Place, preferences: list[str]) -> bool:
+    if not preferences:
+        return False
+    searchable = normalize(" ".join([place.categoria] + place.tags_extras))
+    return any(normalize(preference) in searchable for preference in preferences)
+
+
+def is_eligible(
+    place: Place,
+    request: ItineraryRequest,
+    *,
+    excluded_ids: set[str],
+    remaining_budget: float,
+    bad_weather: bool = False,
+) -> bool:
+    """Filtros rígidos aplicados antes de qualquer escolha (regras ou IA)."""
+    if not place.ativo or place.id_origem in excluded_ids:
+        return False
+    if place.id_origem in request.feedback_rejeitados:
+        return False
+    if request.accessible and not is_accessible(place):
+        return False
+    if bad_weather and place.ambiente == Environment.aberto:
+        return False
+    if not is_open_on(place, request.date) or not is_event_on(place, request.date):
+        return False
+    return fits_budget(place, remaining_budget)
+
+
+def filter_candidates(
+    candidates: list[Place],
+    request: ItineraryRequest,
+    *,
+    bad_weather: bool = False,
+) -> list[Place]:
+    return [
+        place
+        for place in candidates
+        if is_eligible(
+            place,
+            request,
+            excluded_ids=set(),
+            remaining_budget=request.budget,
+            bad_weather=bad_weather,
+        )
+    ]
+
+
+# ---------------------------------------------------------------- preferências
+
+
+def infer_preferences(text: str | None, places: list[Place]) -> list[str]:
+    """Extrai categorias e tags citadas no texto livre (usado quando não há IA)."""
+    if not text:
+        return []
+    normalized = f" {normalize(text)} "
+    vocabulary = {normalize(place.categoria) for place in places}
+    vocabulary |= {normalize(tag) for place in places for tag in place.tags_extras}
+
+    found = []
+    for term in sorted(vocabulary):
+        if f" {term.replace('_', ' ')} " in normalized and term not in found:
+            found.append(term)
+    for word, category in SYNONYMS.items():
+        if f" {word} " in normalized and category not in found:
+            found.append(category)
+    return found
+
+
+# ---------------------------------------------------------------- montagem por regras
+
+Group = tuple[Place, str | None, list[Place]]
+
+
+def group_same_venue(selection: list[tuple[Place, str | None]]) -> list[Group]:
+    """Junta itens do mesmo local numa parada só; o evento vira o item principal."""
+    groups: list[list] = []
+    for place, justification in selection:
+        for group in groups:
+            if any(is_same_venue(place, member) for member in [group[0], *group[2]]):
+                if place.tipo == PlaceType.evento and group[0].tipo != PlaceType.evento:
+                    group[2].insert(0, group[0])
+                    group[0] = place
+                else:
+                    group[2].append(place)
+                group[1] = group[1] or justification
+                break
+        else:
+            groups.append([place, justification, []])
+    return [(main, justification, extras) for main, justification, extras in groups]
+
+
+def plan_by_rules(
+    candidates: list[Place],
+    request: ItineraryRequest,
+    preferences: list[str],
+) -> list[Group]:
+    """Roteiro guloso: próxima parada mais perto, variando categorias e respeitando o orçamento total.
+
+    Eventos no mesmo local de uma parada escolhida entram junto com ela, sem ocupar outra vaga.
+    Usado quando não há IA configurada ou quando a resposta da IA é rejeitada.
+    """
+    chosen: list[Place] = []
+    used_categories: set[str] = set()
+    remaining_budget = request.budget
+    position: Location | Place = request.location
+    stops = 0
+
+    while stops < request.max_stops:
+        chosen_ids = {place.id_origem for place in chosen}
+        pool = [
+            place
+            for place in candidates
+            if place.id_origem not in chosen_ids
+            and not any(is_same_venue(place, other) for other in chosen)
+            and fits_budget(place, remaining_budget)
+        ]
+        if not pool:
+            break
+
+        def score(place: Place) -> float:
+            value = distance_between(position, place)
+            if place.categoria in used_categories:
+                value += REPEATED_CATEGORY_PENALTY_KM
+            if matches_preferences(place, preferences):
+                value -= PREFERENCE_BONUS_KM
+            return value
+
+        best = min(pool, key=score)
+        remaining_budget -= known_cost(best) or 0
+        companions = []
+        for place in pool:
+            if place is not best and is_same_venue(place, best) and fits_budget(place, remaining_budget):
+                companions.append(place)
+                remaining_budget -= known_cost(place) or 0
+
+        chosen.extend([best, *companions])
+        used_categories.update(place.categoria for place in (best, *companions))
+        position = best
+        stops += 1
+
+    return group_same_venue([(place, None) for place in chosen])
+
+
+def rule_justification(place: Place, preferences: list[str], accessible: bool) -> str:
+    if matches_preferences(place, preferences):
+        sentence = "Combina com o que você pediu."
+    else:
+        sentence = f"Opção de {place.categoria.replace('_', ' ')} próxima do trajeto."
+    extras = []
+    if accessible and place.acessibilidade.selo == AccessibilitySeal.confirmada:
+        extras.append("acessibilidade confirmada")
+    if place.custo_tipo == CostType.gratis:
+        extras.append("entrada gratuita")
+    if extras:
+        sentence += f" Tem {' e '.join(extras)}."
+    if known_cost(place) is None:
+        sentence += " Preço não informado."
+    return sentence
+
+
+# ---------------------------------------------------------------- troca de parada
+
+
+def replace_stop(
+    request: ReplaceStopRequest,
+    candidates: list[Place] | None = None,
+    *,
+    bad_weather: bool = False,
+) -> Place:
+    """Escolhe uma substituta elegível sem alterar o resto do roteiro.
+
+    Prioriza quem combina com as preferências e, depois, a mais próxima da parada trocada.
+    """
+    original = request.original_request
+    replaced_stop = request.current_stops[request.stop_index]
+    others = [
+        stop for index, stop in enumerate(request.current_stops) if index != request.stop_index
+    ]
+    other_cost, _ = calculate_totals([p for stop in others for p in (stop.place, *stop.same_venue)])
+    every_current = [p for stop in request.current_stops for p in (stop.place, *stop.same_venue)]
+    excluded_ids = {place.id_origem for place in every_current}
+
+    eligible = [
+        candidate
+        for candidate in (request.candidates if candidates is None else candidates)
+        if is_eligible(
+            candidate,
+            original,
+            excluded_ids=excluded_ids,
+            remaining_budget=original.budget - other_cost,
+            bad_weather=bad_weather,
+        )
+        and not any(is_same_venue(candidate, current) for current in every_current)
+    ]
+    if not eligible:
+        raise LookupError("não há uma parada elegível para substituição")
+
+    return min(
+        eligible,
+        key=lambda place: (
+            not matches_preferences(place, original.preferences),
+            distance_between(replaced_stop.place, place),
+        ),
+    )
+
+
+# ---------------------------------------------------------------- cálculos
+
+
+def calculate_totals(places: list[Place]) -> tuple[float, int]:
+    """Custo conhecido e tempo de visita (usado para checar orçamento)."""
+    estimated_cost = sum(known_cost(place) or 0 for place in places)
+    estimated_minutes = sum(place.duracao_media_min for place in places)
+    return estimated_cost, estimated_minutes
+
+
+def travel_minutes(distance: float, transport: TransportMode | None) -> int | None:
+    if transport is None:
+        return None
+    hours = distance * ROUTE_DETOUR_FACTOR / TRAVEL_SPEED_KMH[transport]
+    return round(hours * 60)
+
+
+def build_stops(
+    groups: list[Group],
+    origin: Location,
+    transport: TransportMode | None = None,
+) -> list[ItineraryStop]:
+    stops = []
+    previous: Location | Place = origin
+    for main, justification, extras in groups:
+        members = [main, *extras]
+        costs = [known_cost(member) for member in members]
+        distance = distance_between(previous, main)
+        stops.append(
+            ItineraryStop(
+                place=main,
+                same_venue=extras,
+                justification=justification,
+                estimated_cost=None if None in costs else round(sum(costs), 2),
+                visit_minutes=max(member.duracao_media_min for member in members),
+                travel_minutes=travel_minutes(distance, transport),
+                distance_from_previous_km=round(distance, 2),
+            )
+        )
+        previous = main
+    return stops
+
+
+def summarize(stops: list[ItineraryStop], transport: TransportMode | None = None) -> dict:
+    known = [stop.estimated_cost for stop in stops if stop.estimated_cost is not None]
+    unknown = [stop.place.nome for stop in stops if stop.estimated_cost is None]
+    visit = sum(stop.visit_minutes for stop in stops)
+    travel = None if transport is None else sum(stop.travel_minutes or 0 for stop in stops)
+
+    notes = []
+    if unknown:
+        notes.append(
+            f"Sem dados de preço para: {', '.join(unknown)}. "
+            "O custo total considera apenas as demais paradas."
+        )
+    if transport is None:
+        notes.append(
+            "Tempo de deslocamento não calculado: informe o meio de transporte. "
+            "O tempo total considera apenas as visitas."
+        )
+    else:
+        notes.append(
+            "Deslocamento estimado a partir da distância e da velocidade média; "
+            "pode variar com trânsito, rotas e espera."
+        )
+
+    return {
+        "estimated_cost": round(sum(known), 2),
+        "cost_unknown_stops": len(unknown),
+        "visit_minutes": visit,
+        "travel_minutes": travel,
+        "estimated_minutes": visit + (travel or 0),
+        "total_distance_km": round(sum(stop.distance_from_previous_km for stop in stops), 2),
+        "transport": transport,
+        "notes": notes,
+    }

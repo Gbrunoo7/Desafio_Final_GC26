@@ -9,17 +9,42 @@ Validar filtros rígidos, integração entre serviços, contrato da API e segura
 - `max_stops` limitado de 1 a 5.
 - Preferências inválidas são rejeitadas.
 - Lugares fechados ou sem acessibilidade exigida são removidos.
+- Registros do tipo `evento` são rejeitados sem `agenda_evento` preenchida.
+- A troca stateless é aceita sem histórico de roteiros salvo no servidor.
 - Duração e orçamento são respeitados.
 - IA não recebe nem retorna candidatos fora da lista elegível.
 - Troca altera apenas uma parada.
 - Cálculo de custo e tempo usa o mesmo esquema da resposta.
+- Lugares de ambiente `aberto` são removidos com previsão de chuva, neve ou tempestade.
+- Orçamento da troca considera o custo das demais paradas.
+- Falha da Open-Meteo gera erro controlado (`WeatherUnavailableError`).
 
 ## Testes de integração
 
-- Supabase disponível: dados válidos retornam um itinerário.
-- Supabase indisponível: resposta controlada sem expor credenciais.
-- Previsão indisponível: API decide usar um fallback explícito.
-- IA indisponível: retorno controlado ou estratégia de fallback definida.
+Todos rodam sem rede: `tests/conftest.py` substitui fonte de dados, clima e IA.
+
+- Fonte de dados disponível: dados válidos retornam um itinerário. ✅
+- Fonte indisponível: `502` sem expor detalhes. ✅
+- Previsão indisponível: segue sem filtro de chuva (`weather.available = false`). ✅
+- IA indisponível, resposta com lugar inventado ou acima do orçamento: roteiro por regras. ✅
+- Troca sem `candidates` busca lugares na fonte de dados. ✅
+- Supabase: paginação, filtro `ativo=eq.true` e erro HTTP viram `DataSourceError`. ✅
+- Supabase: timeout vira `DataSourceError`; `SUPABASE_URL` sem https é recusada (exceto localhost). ✅
+- Inativos devolvidos pela fonte (Supabase ou arquivo) são descartados e nunca chegam ao roteiro. ✅
+- Troca reiniciada em outro processo continua válida porque recebe o estado no payload. ✅
+
+## Executar
+
+```bash
+cd backend
+.venv/bin/pytest -q
+```
+
+## Pendente
+
+- Teste com o provedor de LLM real (após a escolha do provedor).
+- Teste contra o Supabase oficial (após o T2 publicar a tabela).
+- Cenários com dados reais limpos, após a EDA do T1.
 
 ## Testes de apoio aos roteiros da IA
 

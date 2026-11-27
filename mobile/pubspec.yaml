@@ -1,0 +1,19 @@
+name: itinerarios_personalizados
+description: App de itinerários personalizados (T4).
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+# Dependências do MVP: adicionar com `flutter pub add` (ver README).
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,115 @@
+"""Orquestra o fluxo em tempo real: dados -> clima -> filtros -> IA ou regras -> resposta."""
+
+import logging
+from collections.abc import Awaitable, Callable
+from datetime import date
+from uuid import uuid4
+
+from app.schemas import (
+    ItineraryRequest,
+    ItineraryResponse,
+    Place,
+    ReplaceStopRequest,
+    ReplaceStopResponse,
+    SelectionMethod,
+)
+from app.services.ai import AISelectionError, AIUnavailableError, LLMClient, select_with_ai
+from app.services.itinerary import (
+    build_stops,
+    filter_candidates,
+    group_same_venue,
+    infer_preferences,
+    plan_by_rules,
+    replace_stop,
+    rule_justification,
+    summarize,
+)
+from app.services.weather import WeatherUnavailableError, is_bad_weather
+
+logger = logging.getLogger(__name__)
+
+PlacesLoader = Callable[[], Awaitable[list[Place]]]
+WeatherFetcher = Callable[[float, float, date], Awaitable[dict]]
+
+
+async def get_weather(fetch_weather: WeatherFetcher, request: ItineraryRequest) -> tuple[dict, bool]:
+    """Fallback explícito: sem previsão, o roteiro segue sem o filtro de chuva."""
+    try:
+        forecast = await fetch_weather(
+            request.location.latitude, request.location.longitude, request.date
+        )
+    except WeatherUnavailableError:
+        logger.warning("previsão indisponível; seguindo sem filtro de clima")
+        return {"available": False}, False
+    return {**forecast, "available": True}, is_bad_weather(forecast)
+
+
+async def create_itinerary(
+    request: ItineraryRequest,
+    *,
+    load_places: PlacesLoader,
+    fetch_weather: WeatherFetcher,
+    llm: LLMClient | None,
+) -> ItineraryResponse:
+    places = await load_places()
+    weather, bad_weather = await get_weather(fetch_weather, request)
+
+    eligible = filter_candidates(places, request, bad_weather=bad_weather)
+    if not eligible:
+        raise LookupError("nenhum local elegível para os filtros informados")
+
+    preferences = request.preferences or infer_preferences(request.text, eligible)
+    liked = [place for place in places if place.id_origem in request.feedback_aprovados]
+
+    groups = None
+    method = SelectionMethod.regras
+    if llm is not None:
+        try:
+            chosen = await select_with_ai(llm, request, weather, eligible, liked)
+            groups = group_same_venue([(item["place"], item["justification"]) for item in chosen])
+            method = SelectionMethod.ia
+        except (AISelectionError, AIUnavailableError) as error:
+            logger.warning("resposta da IA descartada (%s); usando regras", error)
+
+    if groups is None:
+        groups = [
+            (main, rule_justification(main, preferences, request.accessible), extras)
+            for main, _, extras in plan_by_rules(eligible, request, preferences)
+        ]
+
+    stops = build_stops(groups, request.location, request.transport)
+    return ItineraryResponse(
+        itinerary_id=str(uuid4()),
+        weather=weather,
+        stops=stops,
+        selection_method=method,
+        **summarize(stops, request.transport),
+    )
+
+
+async def replace_itinerary_stop(
+    request: ReplaceStopRequest,
+    *,
+    itinerary_id: str | None,
+    load_places: PlacesLoader,
+    fetch_weather: WeatherFetcher,
+) -> ReplaceStopResponse:
+    original = request.original_request
+    candidates = request.candidates or await load_places()
+    _, bad_weather = await get_weather(fetch_weather, original)
+
+    replacement = replace_stop(request, candidates, bad_weather=bad_weather)
+
+    groups = [(stop.place, stop.justification, stop.same_venue) for stop in request.current_stops]
+    groups[request.stop_index] = (
+        replacement,
+        rule_justification(replacement, original.preferences, original.accessible),
+        [],
+    )
+    stops = build_stops(groups, original.location, original.transport)
+    return ReplaceStopResponse(
+        itinerary_id=itinerary_id or str(uuid4()),
+        stops=stops,
+        replaced_index=request.stop_index,
+        **summarize(stops, original.transport),
+    )

@@ -1,4 +1,152 @@
-"""Geração do roteiro a partir de candidatos já filtrados."""
+"""Seleção das paradas pela IA a partir de candidatos já filtrados.
+
+O provedor de LLM ainda não foi escolhido. Para ligá-lo, implemente uma classe com
+`async def complete(self, prompt: str) -> str` e devolva-a em `get_llm_client()`.
+Sem cliente, ou se a resposta for rejeitada, o roteiro é montado por regras.
+"""
+
+import json
+import re
+from pathlib import Path
+from typing import Protocol
+
+from app.config import REPO_ROOT
+from app.schemas import ItineraryRequest, Location, Place
+from app.services.itinerary import calculate_totals, distance_between
+
+PROMPT_PATH = REPO_ROOT / "prompts" / "itinerario_v1.md"
+MAX_AI_CANDIDATES = 30
 
 
-# A resposta da IA deve ser validada contra os candidatos aprovados.
+class LLMClient(Protocol):
+    async def complete(self, prompt: str) -> str: ...
+
+
+class AISelectionError(ValueError):
+    """A resposta da IA não respeita o contrato e deve ser rejeitada."""
+
+
+class AIUnavailableError(RuntimeError):
+    """O provedor de IA falhou ou não respondeu."""
+
+
+def get_llm_client() -> LLMClient | None:
+    # Ponto de integração do provedor escolhido pela equipe (usa AI_API_URL/AI_API_KEY).
+    return None
+
+
+def load_prompt_template(path: Path = PROMPT_PATH) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def shortlist(candidates: list[Place], origin: Location) -> list[Place]:
+    """Limita o prompt aos candidatos mais próximos do usuário."""
+    return sorted(candidates, key=lambda place: distance_between(origin, place))[:MAX_AI_CANDIDATES]
+
+
+def candidate_summary(place: Place, origin: Location) -> dict:
+    return {
+        "id_origem": place.id_origem,
+        "nome": place.nome,
+        "categoria": place.categoria,
+        "tipo": place.tipo.value,
+        "ambiente": place.ambiente.value,
+        "custo_tipo": place.custo_tipo.value,
+        "valor_estimado": place.valor_estimado,
+        "duracao_media_min": place.duracao_media_min,
+        "distancia_usuario_km": round(distance_between(origin, place), 2),
+        "acessibilidade": place.acessibilidade.selo.value,
+        "tags": place.tags_extras,
+        "descricao": (place.descricao or "")[:200] or None,
+    }
+
+
+def build_prompt(
+    request: ItineraryRequest,
+    weather: dict,
+    candidates: list[Place],
+    liked: list[Place],
+) -> str:
+    values = {
+        "{max_stops}": str(request.max_stops),
+        "{date}": request.date.isoformat(),
+        "{budget}": f"{request.budget:.2f}",
+        "{text}": request.text or "(não informado)",
+        "{preferences}": ", ".join(request.preferences) or "(não informadas)",
+        "{liked}": ", ".join(f"{p.nome} ({p.categoria})" for p in liked) or "(nenhum)",
+        "{weather}": json.dumps(weather, ensure_ascii=False),
+        "{candidates}": json.dumps(
+            [candidate_summary(place, request.location) for place in candidates],
+            ensure_ascii=False,
+        ),
+    }
+    # Uma única passada: texto do usuário com "{candidates}" não é expandido de novo.
+    return re.sub(
+        r"\{\w+\}",
+        lambda match: values.get(match.group(0), match.group(0)),
+        load_prompt_template(),
+    )
+
+
+def parse_ai_json(text: str) -> dict:
+    """Aceita JSON puro ou dentro de bloco ```json."""
+    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    raw = fenced.group(1) if fenced else text[text.find("{") : text.rfind("}") + 1]
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as error:
+        raise AISelectionError("resposta da IA não é JSON válido") from error
+    if not isinstance(data, dict):
+        raise AISelectionError("resposta da IA deve ser um objeto JSON")
+    return data
+
+
+def validate_ai_selection(response: dict, eligible: list[Place], max_stops: int) -> list[dict]:
+    """Valida o JSON da IA e devolve as paradas na ordem escolhida.
+
+    Formato esperado: {"stops": [{"id_origem": "...", "justificativa": "..."}]}
+    """
+    stops = response.get("stops") if isinstance(response, dict) else None
+    if not isinstance(stops, list) or not stops:
+        raise AISelectionError("resposta da IA sem lista de paradas")
+    if len(stops) > min(max_stops, 5):
+        raise AISelectionError("IA retornou mais paradas que o permitido")
+
+    by_id = {place.id_origem: place for place in eligible}
+    seen: set[str] = set()
+    selected = []
+    for stop in stops:
+        if not isinstance(stop, dict):
+            raise AISelectionError("parada em formato inválido")
+        place_id = stop.get("id_origem")
+        if not isinstance(place_id, str) or place_id not in by_id:
+            raise AISelectionError(f"IA escolheu um lugar não elegível: {place_id!r}")
+        if place_id in seen:
+            raise AISelectionError(f"IA repetiu o lugar {place_id!r}")
+        seen.add(place_id)
+        justification = stop.get("justificativa")
+        if justification is not None and not isinstance(justification, str):
+            raise AISelectionError("justificativa deve ser texto")
+        selected.append({"place": by_id[place_id], "justification": (justification or "")[:500] or None})
+    return selected
+
+
+async def select_with_ai(
+    llm: LLMClient,
+    request: ItineraryRequest,
+    weather: dict,
+    candidates: list[Place],
+    liked: list[Place],
+) -> list[dict]:
+    allowed = shortlist(candidates, request.location)
+    prompt = build_prompt(request, weather, allowed, liked)
+    try:
+        text = await llm.complete(prompt)
+    except Exception as error:  # qualquer falha do provedor vira fallback controlado
+        raise AIUnavailableError("provedor de IA indisponível") from error
+
+    selected = validate_ai_selection(parse_ai_json(text), allowed, request.max_stops)
+    total_cost, _ = calculate_totals([item["place"] for item in selected])
+    if total_cost > request.budget:
+        raise AISelectionError("IA ultrapassou o orçamento")
+    return selected

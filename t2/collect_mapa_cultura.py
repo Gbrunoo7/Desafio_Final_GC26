@@ -41,7 +41,7 @@ def fetch_all(
             url,
             headers={
                 "Accept": "application/json",
-                "User-Agent": "NotebookForense-data-collector/1.0",
+                "User-Agent": "itinerarios-personalizados-collector/1.0",
             },
         )
 

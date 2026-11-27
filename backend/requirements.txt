@@ -2,6 +2,5 @@ fastapi
 uvicorn[standard]
 pydantic-settings
 httpx
-supabase
 pytest
 pytest-asyncio
