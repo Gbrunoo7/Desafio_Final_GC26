@@ -116,6 +116,8 @@ uvicorn app.main:app --reload
 
 Documentação interativa: `http://127.0.0.1:8000/docs`
 
+Sem `SUPABASE_URL`, o backend usa [`data/lugares_exemplo.json`](data/lugares_exemplo.json). Sem provedor de IA configurado, o roteiro é montado por regras.
+
 ## Testes
 
 ```bash

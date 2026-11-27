@@ -1,0 +1,877 @@
+[
+  {
+    "id_origem": "mc_espaco_1045",
+    "fonte": "mapa_cultura",
+    "tipo": "local_fixo",
+    "nome": "Museu de Arte do Rio Grande do Sul (MARGS)",
+    "categoria": "museu",
+    "endereco": "Praça da Alfândega, s/n - Centro Histórico, Porto Alegre",
+    "latitude": -30.0294,
+    "longitude": -51.2312,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "fechado",
+    "custo_tipo": "gratis",
+    "valor_estimado": 0.0,
+    "duracao_media_min": 90,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": null,
+        "ter": "10:00-19:00",
+        "qua": "10:00-19:00",
+        "qui": "10:00-19:00",
+        "sex": "10:00-19:00",
+        "sab": "10:00-19:00",
+        "dom": "10:00-19:00"
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": [
+        "elevador",
+        "banheiro_adaptado"
+      ]
+    },
+    "descricao": null,
+    "link_origem": "https://www.margs.rs.gov.br",
+    "tags_extras": [
+      "arte",
+      "historico",
+      "centro"
+    ]
+  },
+  {
+    "id_origem": "mc_espaco_ex_02",
+    "fonte": "mapa_cultura",
+    "tipo": "local_fixo",
+    "nome": "Casa de Cultura Mario Quintana",
+    "categoria": "centro_cultural",
+    "endereco": "Rua dos Andradas, 736 - Centro Histórico, Porto Alegre",
+    "latitude": -30.031,
+    "longitude": -51.234,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "fechado",
+    "custo_tipo": "gratis",
+    "valor_estimado": 0.0,
+    "duracao_media_min": 75,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": null,
+        "ter": "10:00-19:00",
+        "qua": "10:00-19:00",
+        "qui": "10:00-19:00",
+        "sex": "10:00-19:00",
+        "sab": "10:00-19:00",
+        "dom": "10:00-19:00"
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": [
+        "elevador"
+      ]
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "literatura",
+      "cinema",
+      "centro"
+    ]
+  },
+  {
+    "id_origem": "mc_espaco_ex_03",
+    "fonte": "mapa_cultura",
+    "tipo": "local_fixo",
+    "nome": "Usina do Gasômetro",
+    "categoria": "centro_cultural",
+    "endereco": "Av. Pres. João Goulart, 551 - Centro Histórico, Porto Alegre",
+    "latitude": -30.0345,
+    "longitude": -51.242,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "misto",
+    "custo_tipo": "gratis",
+    "valor_estimado": 0.0,
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": null,
+        "ter": "10:00-19:00",
+        "qua": "10:00-19:00",
+        "qui": "10:00-19:00",
+        "sex": "10:00-19:00",
+        "sab": "10:00-19:00",
+        "dom": "10:00-19:00"
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "parcial",
+      "tem_rampa": "sim",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "orla",
+      "por_do_sol"
+    ]
+  },
+  {
+    "id_origem": "mc_espaco_ex_04",
+    "fonte": "mapa_cultura",
+    "tipo": "local_fixo",
+    "nome": "Museu Júlio de Castilhos",
+    "categoria": "museu",
+    "endereco": "Rua Duque de Caxias, 1205 - Centro Histórico, Porto Alegre",
+    "latitude": -30.0335,
+    "longitude": -51.23,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "fechado",
+    "custo_tipo": "gratis",
+    "valor_estimado": 0.0,
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": null,
+        "ter": "10:00-19:00",
+        "qua": "10:00-19:00",
+        "qui": "10:00-19:00",
+        "sex": "10:00-19:00",
+        "sab": "10:00-19:00",
+        "dom": "10:00-19:00"
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "nao_informada",
+      "tem_rampa": "nao_informado",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "historia"
+    ]
+  },
+  {
+    "id_origem": "mc_espaco_ex_05",
+    "fonte": "mapa_cultura",
+    "tipo": "local_fixo",
+    "nome": "Theatro São Pedro",
+    "categoria": "teatro",
+    "endereco": "Praça Mal. Deodoro, s/n - Centro Histórico, Porto Alegre",
+    "latitude": -30.033,
+    "longitude": -51.2305,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "fechado",
+    "custo_tipo": "pago",
+    "valor_estimado": 60.0,
+    "duracao_media_min": 120,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "texto_livre",
+      "dias": null,
+      "texto_original": "Conforme programação"
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": [
+        "elevador"
+      ]
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "espetaculo",
+      "musica"
+    ]
+  },
+  {
+    "id_origem": "mc_espaco_ex_06",
+    "fonte": "mapa_cultura",
+    "tipo": "local_fixo",
+    "nome": "Biblioteca Pública do Estado",
+    "categoria": "biblioteca",
+    "endereco": "Rua Riachuelo, 1190 - Centro Histórico, Porto Alegre",
+    "latitude": -30.0325,
+    "longitude": -51.229,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "fechado",
+    "custo_tipo": "gratis",
+    "valor_estimado": 0.0,
+    "duracao_media_min": 45,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": "08:00-19:00",
+        "ter": "08:00-19:00",
+        "qua": "08:00-19:00",
+        "qui": "08:00-19:00",
+        "sex": "08:00-19:00",
+        "sab": "08:00-19:00",
+        "dom": null
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "parcial",
+      "tem_rampa": "nao",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "leitura"
+    ]
+  },
+  {
+    "id_origem": "mc_espaco_ex_07",
+    "fonte": "mapa_cultura",
+    "tipo": "local_fixo",
+    "nome": "Fundação Iberê Camargo",
+    "categoria": "museu",
+    "endereco": "Av. Padre Cacique, 2000 - Cristal, Porto Alegre",
+    "latitude": -30.079,
+    "longitude": -51.244,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "fechado",
+    "custo_tipo": "gratis",
+    "valor_estimado": 0.0,
+    "duracao_media_min": 90,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": null,
+        "ter": "10:00-19:00",
+        "qua": "10:00-19:00",
+        "qui": "10:00-19:00",
+        "sex": "10:00-19:00",
+        "sab": "10:00-19:00",
+        "dom": "10:00-19:00"
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": [
+        "elevador",
+        "banheiro_adaptado"
+      ]
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "arte",
+      "arquitetura",
+      "orla"
+    ]
+  },
+  {
+    "id_origem": "osm_way_ex_08",
+    "fonte": "openstreetmap",
+    "tipo": "local_fixo",
+    "nome": "Parque Farroupilha (Redenção)",
+    "categoria": "parque",
+    "endereco": "Av. João Pessoa - Farroupilha, Porto Alegre",
+    "latitude": -30.038,
+    "longitude": -51.216,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "aberto",
+    "custo_tipo": "gratis",
+    "valor_estimado": 0.0,
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null,
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "parcial",
+      "tem_rampa": "sim",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "brique",
+      "lago",
+      "familia"
+    ]
+  },
+  {
+    "id_origem": "osm_way_ex_09",
+    "fonte": "openstreetmap",
+    "tipo": "local_fixo",
+    "nome": "Parque Moinhos de Vento (Parcão)",
+    "categoria": "parque",
+    "endereco": "Av. Goethe - Moinhos de Vento, Porto Alegre",
+    "latitude": -30.026,
+    "longitude": -51.201,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "aberto",
+    "custo_tipo": "gratis",
+    "valor_estimado": 0.0,
+    "duracao_media_min": 45,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null,
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "parcial",
+      "tem_rampa": "sim",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "caminhada",
+      "familia"
+    ]
+  },
+  {
+    "id_origem": "osm_way_ex_10",
+    "fonte": "openstreetmap",
+    "tipo": "local_fixo",
+    "nome": "Orla do Guaíba",
+    "categoria": "parque",
+    "endereco": "Av. Edvaldo Pereira Paiva - Centro Histórico, Porto Alegre",
+    "latitude": -30.042,
+    "longitude": -51.238,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "aberto",
+    "custo_tipo": "gratis",
+    "valor_estimado": 0.0,
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null,
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": [
+        "piso_tatil"
+      ]
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "por_do_sol",
+      "caminhada",
+      "orla"
+    ]
+  },
+  {
+    "id_origem": "osm_way_ex_11",
+    "fonte": "openstreetmap",
+    "tipo": "local_fixo",
+    "nome": "Jardim Botânico de Porto Alegre",
+    "categoria": "parque",
+    "endereco": "Rua Salvador França, 1427 - Jardim Botânico, Porto Alegre",
+    "latitude": -30.051,
+    "longitude": -51.176,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "aberto",
+    "custo_tipo": "pago",
+    "valor_estimado": 10.0,
+    "duracao_media_min": 90,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": "08:00-20:00",
+        "ter": "08:00-20:00",
+        "qua": "08:00-20:00",
+        "qui": "08:00-20:00",
+        "sex": "08:00-20:00",
+        "sab": "08:00-20:00",
+        "dom": "08:00-20:00"
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "parcial",
+      "tem_rampa": "sim",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "natureza"
+    ]
+  },
+  {
+    "id_origem": "osm_node_ex_12",
+    "fonte": "openstreetmap",
+    "tipo": "local_fixo",
+    "nome": "Mercado Público de Porto Alegre",
+    "categoria": "mercado",
+    "endereco": "Largo Glênio Peres - Centro Histórico, Porto Alegre",
+    "latitude": -30.0275,
+    "longitude": -51.2275,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "fechado",
+    "custo_tipo": "nao_informado",
+    "valor_estimado": null,
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": "08:00-19:00",
+        "ter": "08:00-19:00",
+        "qua": "08:00-19:00",
+        "qui": "08:00-19:00",
+        "sex": "08:00-19:00",
+        "sab": "08:00-19:00",
+        "dom": null
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "parcial",
+      "tem_rampa": "sim",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "gastronomia",
+      "historico"
+    ]
+  },
+  {
+    "id_origem": "osm_node_ex_13",
+    "fonte": "openstreetmap",
+    "tipo": "local_fixo",
+    "nome": "Café Exemplo Centro",
+    "categoria": "cafeteria",
+    "endereco": "Rua Exemplo, 100 - Centro Histórico, Porto Alegre",
+    "latitude": -30.03,
+    "longitude": -51.232,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "fechado",
+    "custo_tipo": "pago",
+    "valor_estimado": 25.0,
+    "duracao_media_min": 40,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": "08:00-20:00",
+        "ter": "08:00-20:00",
+        "qua": "08:00-20:00",
+        "qui": "08:00-20:00",
+        "sex": "08:00-20:00",
+        "sab": "08:00-20:00",
+        "dom": "08:00-20:00"
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "cafe",
+      "doces"
+    ]
+  },
+  {
+    "id_origem": "osm_node_ex_14",
+    "fonte": "openstreetmap",
+    "tipo": "local_fixo",
+    "nome": "Café Exemplo Redenção",
+    "categoria": "cafeteria",
+    "endereco": "Rua Exemplo, 200 - Bom Fim, Porto Alegre",
+    "latitude": -30.035,
+    "longitude": -51.212,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "misto",
+    "custo_tipo": "pago",
+    "valor_estimado": 20.0,
+    "duracao_media_min": 40,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": "08:00-20:00",
+        "ter": "08:00-20:00",
+        "qua": "08:00-20:00",
+        "qui": "08:00-20:00",
+        "sex": "08:00-20:00",
+        "sab": "08:00-20:00",
+        "dom": "08:00-20:00"
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "parcial",
+      "tem_rampa": "sim",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "cafe",
+      "vegano"
+    ]
+  },
+  {
+    "id_origem": "osm_node_ex_15",
+    "fonte": "openstreetmap",
+    "tipo": "local_fixo",
+    "nome": "Café Exemplo Moinhos",
+    "categoria": "cafeteria",
+    "endereco": "Rua Exemplo, 300 - Moinhos de Vento, Porto Alegre",
+    "latitude": -30.025,
+    "longitude": -51.203,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "fechado",
+    "custo_tipo": "pago",
+    "valor_estimado": 30.0,
+    "duracao_media_min": 40,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": "08:00-19:00",
+        "ter": "08:00-19:00",
+        "qua": "08:00-19:00",
+        "qui": "08:00-19:00",
+        "sex": "08:00-19:00",
+        "sab": "08:00-19:00",
+        "dom": null
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "nao_informada",
+      "tem_rampa": "nao",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "cafe"
+    ]
+  },
+  {
+    "id_origem": "osm_node_ex_16",
+    "fonte": "openstreetmap",
+    "tipo": "local_fixo",
+    "nome": "Restaurante Exemplo Centro",
+    "categoria": "restaurante",
+    "endereco": "Rua Exemplo, 400 - Centro Histórico, Porto Alegre",
+    "latitude": -30.029,
+    "longitude": -51.229,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "fechado",
+    "custo_tipo": "pago",
+    "valor_estimado": 55.0,
+    "duracao_media_min": 75,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": "08:00-20:00",
+        "ter": "08:00-20:00",
+        "qua": "08:00-20:00",
+        "qui": "08:00-20:00",
+        "sex": "08:00-20:00",
+        "sab": "08:00-20:00",
+        "dom": "08:00-20:00"
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": [
+        "banheiro_adaptado"
+      ]
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "almoco",
+      "buffet"
+    ]
+  },
+  {
+    "id_origem": "osm_node_ex_17",
+    "fonte": "openstreetmap",
+    "tipo": "local_fixo",
+    "nome": "Restaurante Exemplo Cidade Baixa",
+    "categoria": "restaurante",
+    "endereco": "Rua Exemplo, 500 - Cidade Baixa, Porto Alegre",
+    "latitude": -30.04,
+    "longitude": -51.224,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "misto",
+    "custo_tipo": "pago",
+    "valor_estimado": 70.0,
+    "duracao_media_min": 90,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": "08:00-20:00",
+        "ter": "08:00-20:00",
+        "qua": "08:00-20:00",
+        "qui": "08:00-20:00",
+        "sex": "08:00-20:00",
+        "sab": "08:00-20:00",
+        "dom": "08:00-20:00"
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "parcial",
+      "tem_rampa": "sim",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "jantar",
+      "italiana"
+    ]
+  },
+  {
+    "id_origem": "osm_node_ex_18",
+    "fonte": "openstreetmap",
+    "tipo": "local_fixo",
+    "nome": "Bar Exemplo Orla",
+    "categoria": "bar",
+    "endereco": "Rua Exemplo, 600 - Centro Histórico, Porto Alegre",
+    "latitude": -30.041,
+    "longitude": -51.24,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "aberto",
+    "custo_tipo": "pago",
+    "valor_estimado": 40.0,
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": "08:00-20:00",
+        "ter": "08:00-20:00",
+        "qua": "08:00-20:00",
+        "qui": "08:00-20:00",
+        "sex": "08:00-20:00",
+        "sab": "08:00-20:00",
+        "dom": "08:00-20:00"
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "por_do_sol",
+      "drinks"
+    ]
+  },
+  {
+    "id_origem": "mc_evento_ex_19",
+    "fonte": "mapa_cultura",
+    "tipo": "evento",
+    "nome": "Exposição Exemplo no MARGS",
+    "categoria": "exposicao",
+    "endereco": "Praça da Alfândega, s/n - Centro Histórico, Porto Alegre",
+    "latitude": -30.0294,
+    "longitude": -51.2312,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "fechado",
+    "custo_tipo": "gratis",
+    "valor_estimado": 0.0,
+    "duracao_media_min": 60,
+    "agenda_evento": {
+      "inicio": "2026-11-10T10:00:00-03:00",
+      "fim": "2026-12-20T19:00:00-03:00"
+    },
+    "horario_funcionamento": {
+      "status": "estruturado",
+      "dias": {
+        "seg": null,
+        "ter": "10:00-19:00",
+        "qua": "10:00-19:00",
+        "qui": "10:00-19:00",
+        "sex": "10:00-19:00",
+        "sab": "10:00-19:00",
+        "dom": "10:00-19:00"
+      },
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": [
+        "elevador"
+      ]
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "arte",
+      "temporaria"
+    ]
+  },
+  {
+    "id_origem": "mc_evento_ex_20",
+    "fonte": "mapa_cultura",
+    "tipo": "evento",
+    "nome": "Show Exemplo na Redenção",
+    "categoria": "show",
+    "endereco": "Av. João Pessoa - Farroupilha, Porto Alegre",
+    "latitude": -30.0385,
+    "longitude": -51.2165,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "aberto",
+    "custo_tipo": "gratis",
+    "valor_estimado": 0.0,
+    "duracao_media_min": 120,
+    "agenda_evento": {
+      "inicio": "2026-11-28T17:00:00-03:00",
+      "fim": "2026-11-28T21:00:00-03:00"
+    },
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null,
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "parcial",
+      "tem_rampa": "sim",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "musica",
+      "ao_vivo"
+    ]
+  },
+  {
+    "id_origem": "mc_evento_ex_21",
+    "fonte": "mapa_cultura",
+    "tipo": "evento",
+    "nome": "Peça Exemplo no Theatro São Pedro",
+    "categoria": "teatro",
+    "endereco": "Praça Mal. Deodoro, s/n - Centro Histórico, Porto Alegre",
+    "latitude": -30.033,
+    "longitude": -51.2305,
+    "ativo": true,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "fechado",
+    "custo_tipo": "pago",
+    "valor_estimado": 80.0,
+    "duracao_media_min": 120,
+    "agenda_evento": {
+      "inicio": "2026-12-05T20:00:00-03:00",
+      "fim": "2026-12-07T22:00:00-03:00"
+    },
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null,
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": [
+        "elevador"
+      ]
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "espetaculo"
+    ]
+  },
+  {
+    "id_origem": "mc_evento_ex_22",
+    "fonte": "mapa_cultura",
+    "tipo": "evento",
+    "nome": "Feira Exemplo Encerrada",
+    "categoria": "feira",
+    "endereco": "Largo Glênio Peres - Centro Histórico, Porto Alegre",
+    "latitude": -30.0277,
+    "longitude": -51.2278,
+    "ativo": false,
+    "atualizado_em": "2026-11-20T03:00:00-03:00",
+    "ambiente": "aberto",
+    "custo_tipo": "gratis",
+    "valor_estimado": 0.0,
+    "duracao_media_min": 60,
+    "agenda_evento": {
+      "inicio": "2026-10-01T09:00:00-03:00",
+      "fim": "2026-10-05T18:00:00-03:00"
+    },
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null,
+      "texto_original": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": []
+    },
+    "descricao": null,
+    "link_origem": null,
+    "tags_extras": [
+      "feira"
+    ]
+  }
+]

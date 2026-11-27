@@ -40,3 +40,12 @@ async def test_fetch_forecast_raises_controlled_error_on_failure():
 
 def test_clear_sky_is_not_bad_weather():
     assert not is_bad_weather({"weather_code": 0})
+
+
+def test_bad_weather_uses_rain_probability_when_available():
+    assert not is_bad_weather({"weather_code": 51, "precipitation_probability_max": 24})
+    assert is_bad_weather({"weather_code": 3, "precipitation_probability_max": 50})
+
+
+def test_storm_is_always_bad_weather():
+    assert is_bad_weather({"weather_code": 95, "precipitation_probability_max": 10})

@@ -9,10 +9,15 @@ from app.config import settings
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 TIMEOUT_SECONDS = 5.0
 
-# Códigos WMO de chuva, neve e tempestade usados pela Open-Meteo.
+# Probabilidade máxima de chuva no dia (%) a partir da qual lugares abertos saem do roteiro.
+RAIN_PROBABILITY_THRESHOLD = 50
+
+# Códigos WMO de chuva, neve e tempestade, usados só quando não há probabilidade.
 BAD_WEATHER_CODES = (
     set(range(51, 68)) | set(range(71, 78)) | set(range(80, 87)) | set(range(95, 100))
 )
+# Tempestade conta sempre, independentemente da probabilidade.
+STORM_CODES = set(range(95, 100))
 
 
 class WeatherUnavailableError(Exception):
@@ -56,4 +61,10 @@ async def fetch_forecast(
 
 
 def is_bad_weather(forecast: dict) -> bool:
-    return forecast.get("weather_code") in BAD_WEATHER_CODES
+    code = forecast.get("weather_code")
+    if code in STORM_CODES:
+        return True
+    probability = forecast.get("precipitation_probability_max")
+    if isinstance(probability, (int, float)):
+        return probability >= RAIN_PROBABILITY_THRESHOLD
+    return code in BAD_WEATHER_CODES

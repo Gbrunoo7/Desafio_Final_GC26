@@ -86,6 +86,13 @@ class Place(BaseModel):
         return self
 
 
+class TransportMode(str, Enum):
+    a_pe = "a_pe"
+    bicicleta = "bicicleta"
+    transporte_publico = "transporte_publico"
+    carro = "carro"
+
+
 class ItineraryRequest(BaseModel):
     location: Location
     date: date
@@ -95,26 +102,55 @@ class ItineraryRequest(BaseModel):
     max_stops: int = Field(default=5, ge=1, le=5)
     text: str | None = Field(default=None, max_length=1000)
     feedback_rejeitados: list[str] = Field(default_factory=list, max_length=500)
+    feedback_aprovados: list[str] = Field(default_factory=list, max_length=500)
+    # Sem meio de transporte, o tempo de deslocamento não é estimado.
+    transport: TransportMode | None = None
 
 
 class ItineraryStop(BaseModel):
+    """Formato único de parada, usado na criação e na troca."""
+
     place: Place
+    # Itens no mesmo local contados como esta parada (ex.: o museu onde ocorre o evento).
+    same_venue: list[Place] = Field(default_factory=list, max_length=10)
     justification: str | None = Field(default=None, max_length=500)
-    estimated_cost: float = Field(default=0, ge=0)
-    estimated_minutes: int = Field(default=0, ge=0)
+    # None = sem dados de preço; não é tratado como gratuito.
+    estimated_cost: float | None = Field(default=None, ge=0)
+    visit_minutes: int = Field(default=0, ge=0)
+    # None = meio de transporte não informado.
+    travel_minutes: int | None = Field(default=None, ge=0)
+    distance_from_previous_km: float = Field(default=0, ge=0)
 
 
-class ItineraryResponse(BaseModel):
+class SelectionMethod(str, Enum):
+    ia = "ia"
+    regras = "regras"
+
+
+class ItinerarySummary(BaseModel):
     itinerary_id: str
-    weather: dict = Field(default_factory=dict)
     stops: list[ItineraryStop] = Field(default_factory=list, max_length=5)
+    # Soma apenas das paradas com preço conhecido; ver cost_unknown_stops.
     estimated_cost: float = Field(default=0, ge=0)
+    cost_unknown_stops: int = Field(default=0, ge=0)
+    visit_minutes: int = Field(default=0, ge=0)
+    travel_minutes: int | None = Field(default=None, ge=0)
+    # Visita + deslocamento (quando o deslocamento puder ser estimado).
     estimated_minutes: int = Field(default=0, ge=0)
+    total_distance_km: float = Field(default=0, ge=0)
+    transport: TransportMode | None = None
+    # Avisos honestos ao usuário sobre o que não pôde ser estimado.
+    notes: list[str] = Field(default_factory=list)
+
+
+class ItineraryResponse(ItinerarySummary):
+    weather: dict = Field(default_factory=dict)
+    selection_method: SelectionMethod = SelectionMethod.regras
 
 
 class ReplaceStopRequest(BaseModel):
     original_request: ItineraryRequest
-    current_stops: list[Place] = Field(min_length=1, max_length=5)
+    current_stops: list[ItineraryStop] = Field(min_length=1, max_length=5)
     candidates: list[Place] = Field(default_factory=list, max_length=500)
     stop_index: int = Field(ge=0, le=4)
     reason: str | None = Field(default=None, max_length=500)
@@ -126,7 +162,5 @@ class ReplaceStopRequest(BaseModel):
         return self
 
 
-class ReplaceStopResponse(BaseModel):
-    itinerary_id: str
-    stops: list[Place] = Field(min_length=1, max_length=5)
+class ReplaceStopResponse(ItinerarySummary):
     replaced_index: int = Field(ge=0, le=4)

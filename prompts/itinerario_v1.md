@@ -8,8 +8,11 @@ clima e orçamento.
 
 - Use apenas `id_origem` presentes em CANDIDATOS. Não invente lugares, nomes, URLs ou coordenadas.
 - Escolha no máximo {max_stops} paradas, sem repetir lugares.
+- Um evento no mesmo endereço de outro candidato escolhido conta como a mesma parada.
+- A soma de `valor_estimado` das paradas não pode passar de R$ {budget}. `valor_estimado` nulo significa preço desconhecido, não gratuito.
+- Combine cultura com lazer (cafés, parques, restaurantes) quando fizer sentido para o pedido.
 - Ordene as paradas para formar um passeio coerente e com pouco deslocamento.
-- Considere o pedido do usuário e a previsão do tempo.
+- Considere o pedido do usuário, os lugares de que ele já gostou e a previsão do tempo.
 - Escreva uma justificativa curta (até 2 frases) para cada parada.
 - Responda apenas com JSON, sem texto fora dele.
 
@@ -21,7 +24,9 @@ clima e orçamento.
 
 ## Entrada
 
+DATA: {date}
 PEDIDO DO USUÁRIO: {text}
 PREFERÊNCIAS: {preferences}
+LUGARES DE QUE O USUÁRIO JÁ GOSTOU: {liked}
 PREVISÃO: {weather}
 CANDIDATOS (JSON): {candidates}
