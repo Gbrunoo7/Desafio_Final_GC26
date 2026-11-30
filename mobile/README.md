@@ -1,45 +1,81 @@
-# T4 — Mobile (Flutter)
+# T4 — Mobile (`mobile/`)
 
-Aplicativo do Fluxo 2 (tempo real). Fala **apenas** com o backend FastAPI; nunca acessa o
-Supabase nem as APIs de dados diretamente.
+Cliente Flutter do Fluxo 2 (tempo real). Comunica-se exclusivamente via HTTP com a API FastAPI (`docs/contrato-api-t3.md`) ou com o provedor simulado local (`MockItineraryApiService`).
 
-## Primeira configuração
+## Requisitos e Permissões
 
-As pastas de plataforma (android/, ios/…) não estão versionadas ainda. Para gerá-las e
-instalar as dependências do MVP:
+- **SDK:** Dart `>=3.4.0 <4.0.0`, Flutter `stable` (testado em 3.50.1), Android SDK 35/36.
+- **AndroidManifest:** `INTERNET`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `RECORD_AUDIO`, `usesCleartextTraffic="true"` e `<queries>` para `RecognitionService`, `https`, `geo` e `waze`.
 
-```bash
-cd mobile
-flutter create . --project-name itinerarios_personalizados --platforms android,ios
-flutter pub add http speech_to_text flutter_map latlong2 geolocator url_launcher shared_preferences
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
-```
+## Dependências
 
-`10.0.2.2` é o `localhost` da máquina visto pelo emulador Android.
+| Pacote | Uso |
+|---|---|
+| `http` | `GET /health`, `POST /itineraries`, `POST /itineraries/stops/replace` |
+| `speech_to_text` | Transcrição local de voz (`pt_BR`) |
+| `flutter_map` + `latlong2` | Renderização OpenStreetMap, marcadores, rota e seleção manual |
+| `geolocator` | GPS do dispositivo + fallback Porto Alegre |
+| `url_launcher` | Deep links externos para Google Maps e Waze |
+| `shared_preferences` | Persistência local de `feedback_aprovados`, `feedback_rejeitados`, `API_BASE_URL` e modo Mock |
 
-## Estrutura
+## Variáveis de Compilação (`--dart-define`)
+
+- `API_BASE_URL` (padrão: `http://127.0.0.1:8000`) — URL do FastAPI.
+- `USE_MOCK_API` (padrão: `false`) — ativa `MockItineraryApiService` offline.
+
+## Estrutura de Pastas
 
 ```text
-lib/
-  main.dart      inicialização do app
-  config.dart    URL do backend
-  models/        Place, ItineraryStop, Itinerary (espelham docs/contrato-api-t3.md)
-  services/      cliente HTTP do backend, GPS, voz, feedback local
-  screens/       conversa (voz/texto/seleção), itinerário, mapa
-  widgets/       cartão de parada, selos de acessibilidade, tags
-test/
+mobile/
+  android/  ios/               configurações nativas e permissões
+  lib/
+    main.dart                  ponto de entrada e MaterialApp
+    config.dart                defaults de API, fallback de coordenadas e limites de caminhada
+    theme/app_theme.dart       tema Material 3, paleta e estilos por categoria
+    models/
+      place.dart               Place, LocationPoint, ScheduleInfo, AccessibilityInfo
+      itinerary.dart           ItineraryRequest/Response, ItineraryStop, ReplaceStopRequest/Response, WeatherInfo, TransportMode
+    services/
+      api_service.dart         ItineraryApiService + HttpItineraryApiService
+      mock_api_service.dart    implementação offline compatível com o contrato HTTP
+      location_service.dart    GPS + fallback + cálculo Haversine
+      voice_service.dart       wrapper de SpeechToText (pt_BR)
+      navigation_service.dart  abertura externa Google Maps / Waze / URL
+      feedback_service.dart    leitura/escrita em SharedPreferences
+    screens/
+      home_screen.dart         fluxo voz -> digitação -> wizard deslizável (PageView)
+      manual_location_screen.dart  seleção manual de ponto de partida por toque no mapa
+      itinerary_screen.dart    abas Mapa | Resumo, alerta de trajeto longo, troca e feedback
+      map_screen.dart          tela dedicada envolvendo ItineraryMapView
+    widgets/
+      pulsing_mic_button.dart  botão circular de voz com animação pulsante
+      user_menu_overlay.dart   painel lateral do usuário (direita->esquerda) e aviso de cancelamento (baixo->cima)
+      top_notification.dart    notificações flutuantes no topo via Overlay
+      itinerary_map_view.dart  mapa OpenStreetMap com polyline, pinos e card inferior
+      summary_banner.dart      resumo de clima, custo honesto, tempo e distância
+      stop_card.dart           timeline de paradas com ações e feedback
+      stop_details_sheet.dart  bottom sheet de horários, descrição, tags e link oficial
+      accessibility_badge.dart selos de acessibilidade e rampa
+  test/
+    models_test.dart           serialização do contrato e Haversine
+    mock_api_service_test.dart geração, filtros e troca stateless
+    widget_test.dart           fluxos de UI (home, menu, wizard, mapa, resumo, troca, alerta)
 ```
 
-## Funcionalidades e pacotes
+## Comandos
 
-| Funcionalidade | Pacote |
-|---|---|
-| Voz transcrita no aparelho, com opção de texto ou seleção rápida | `speech_to_text` |
-| Itinerário com custo/tempo totais, selos e tags | — |
-| Mapa com posição do usuário e pinos das paradas | `flutter_map`, `latlong2` |
-| GPS e distância até cada parada | `geolocator` |
-| Abrir parada no Google Maps ou no Waze | `url_launcher` |
-| Troca de uma parada (`POST /itineraries/stops/replace`) | `http` |
-| Feedback "Gostei / Não gostei" local; rejeitados vão em `feedback_rejeitados` | `shared_preferences` |
+```bash
+# Android físico via USB (backend na porta 8000)
+adb reverse tcp:8000 tcp:8000
+flutter pub get
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
 
-Contrato HTTP: [docs/contrato-api-t3.md](../docs/contrato-api-t3.md).
+# Emulador Android / Modo Mock
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+flutter run --dart-define=USE_MOCK_API=true
+
+# Qualidade e build
+flutter analyze --no-fatal-infos
+flutter test
+flutter build apk --debug
+```
