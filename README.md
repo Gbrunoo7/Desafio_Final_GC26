@@ -77,7 +77,7 @@ O aplicativo nunca acessa o banco nem as APIs de dados diretamente. A IA só esc
 backend/            API FastAPI, filtros rígidos e IA (T3)
 data/               exemplos pequenos no formato do contrato
 docs/               MVP, arquitetura, contratos e plano de testes
-mobile/             aplicativo Flutter (T4)
+mobile/             aplicativo Flutter (T4): lib/ (models, services, screens, widgets, theme), android/, ios/ e test/
 prompts/            templates versionados da IA (T3)
 t1/                 limpeza, padronização e EDA
 t2/                 coleta, schema do Supabase e upsert
@@ -118,11 +118,25 @@ Documentação interativa: `http://127.0.0.1:8000/docs`
 
 Sem `SUPABASE_URL`, o backend usa [`data/lugares_exemplo.json`](data/lugares_exemplo.json). Sem provedor de IA configurado, o roteiro é montado por regras.
 
+## Executar o aplicativo mobile (Flutter / Android via USB)
+
+Com o backend rodando na porta `8000` e o celular Android conectado com **Depuração USB** ativada:
+
+```bash
+adb reverse tcp:8000 tcp:8000
+cd mobile
+flutter pub get
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
+```
+
+Sem backend ligado, é possível testar com dados locais passando `--dart-define=USE_MOCK_API=true` ou alternando pelo botão **API / Mock** no topo da Home. Mais detalhes técnicos em [mobile/README.md](mobile/README.md).
+
 ## Testes
 
 ```bash
 cd backend && .venv/bin/pytest -q      # backend
 python -m pytest t2/tests -q           # coleta (na raiz)
+cd mobile && flutter test              # mobile
 ```
 
 ## Documentação
