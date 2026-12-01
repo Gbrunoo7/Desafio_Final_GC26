@@ -1,14 +1,109 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
+import '../models/itinerary.dart';
+import '../models/place.dart';
 
 enum PlaceVote { none, liked, rejected }
+
+class SavedItinerary {
+  const SavedItinerary({
+    required this.id,
+    required this.createdAt,
+    required this.itinerary,
+    required this.request,
+    required this.userLocation,
+    this.startingLabel,
+    this.visitedStopIds = const [],
+  });
+
+  final String id;
+  final DateTime createdAt;
+  final ItineraryResponse itinerary;
+  final ItineraryRequest request;
+  final LocationPoint userLocation;
+  final String? startingLabel;
+  final List<String> visitedStopIds;
+
+  int get visitedCount {
+    final visitedSet = visitedStopIds.toSet();
+    return itinerary.stops
+        .where((s) => visitedSet.contains(s.place.idOrigem))
+        .length;
+  }
+
+  bool get isCompleted =>
+      itinerary.stops.isNotEmpty && visitedCount >= itinerary.stops.length;
+
+  String get displayTitle {
+    final text = request.text?.trim();
+    if (text != null && text.isNotEmpty) return text;
+    return 'Roteiro personalizado';
+  }
+
+  SavedItinerary copyWith({
+    ItineraryResponse? itinerary,
+    ItineraryRequest? request,
+    LocationPoint? userLocation,
+    String? startingLabel,
+    List<String>? visitedStopIds,
+  }) {
+    return SavedItinerary(
+      id: id,
+      createdAt: createdAt,
+      itinerary: itinerary ?? this.itinerary,
+      request: request ?? this.request,
+      userLocation: userLocation ?? this.userLocation,
+      startingLabel: startingLabel ?? this.startingLabel,
+      visitedStopIds: visitedStopIds ?? this.visitedStopIds,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'created_at': createdAt.toIso8601String(),
+        'itinerary': itinerary.toJson(),
+        'request': request.toJson(),
+        'user_location': userLocation.toJson(),
+        'starting_label': startingLabel,
+        'visited_stop_ids': visitedStopIds,
+      };
+
+  factory SavedItinerary.fromJson(Map<String, dynamic> json) {
+    final itinerary = ItineraryResponse.fromJson(
+      Map<String, dynamic>.from(json['itinerary'] as Map),
+    );
+    final rawVisited = json['visited_stop_ids'];
+    final rawDate = json['created_at']?.toString();
+    return SavedItinerary(
+      id: json['id']?.toString() ?? itinerary.itineraryId,
+      createdAt: (rawDate != null ? DateTime.tryParse(rawDate) : null) ??
+          DateTime.now(),
+      itinerary: itinerary,
+      request: ItineraryRequest.fromJson(
+        Map<String, dynamic>.from(json['request'] as Map),
+      ),
+      userLocation: LocationPoint.fromJson(
+        Map<String, dynamic>.from(json['user_location'] as Map),
+      ),
+      startingLabel: json['starting_label']?.toString(),
+      visitedStopIds: rawVisited is List
+          ? rawVisited.map((e) => e.toString()).toList()
+          : const [],
+    );
+  }
+}
 
 class FeedbackService {
   static const _likedKey = 'feedback_aprovados';
   static const _rejectedKey = 'feedback_rejeitados';
   static const _apiUrlKey = 'custom_api_base_url';
   static const _useMockKey = 'use_mock_api';
+  static const _legacyLastItineraryKey = 'last_saved_itinerary_v1';
+  static const _historyKey = 'saved_itineraries_history_v1';
+  static const int _maxHistoryItems = 15;
 
   Future<Set<String>> getLikedIds() async {
     final prefs = await SharedPreferences.getInstance();
@@ -80,5 +175,79 @@ class FeedbackService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_useMockKey, useMock);
   }
-}
 
+  Future<List<SavedItinerary>> loadItineraryHistory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final rawList = prefs.getString(_historyKey);
+      if (rawList != null && rawList.isNotEmpty) {
+        final decoded = jsonDecode(rawList);
+        if (decoded is List) {
+          return decoded
+              .whereType<Map>()
+              .map((e) => SavedItinerary.fromJson(Map<String, dynamic>.from(e)))
+              .where((item) => item.itinerary.stops.isNotEmpty)
+              .toList();
+        }
+      }
+
+      // Migração suave do formato anterior (último roteiro único), sem recursão.
+      final legacyRaw = prefs.getString(_legacyLastItineraryKey);
+      if (legacyRaw != null && legacyRaw.isNotEmpty) {
+        await prefs.remove(_legacyLastItineraryKey);
+        final decoded = jsonDecode(legacyRaw);
+        if (decoded is Map<String, dynamic>) {
+          final parsed = SavedItinerary.fromJson(decoded);
+          if (parsed.itinerary.stops.isNotEmpty) {
+            await prefs.setString(
+              _historyKey,
+              jsonEncode([parsed.toJson()]),
+            );
+            return [parsed];
+          }
+        }
+      }
+      return const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveItinerary(SavedItinerary saved) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final existing = await loadItineraryHistory();
+      final updated = <SavedItinerary>[
+        saved,
+        for (final item in existing)
+          if (item.id != saved.id) item,
+      ];
+      final trimmed = updated.take(_maxHistoryItems).toList();
+      await prefs.setString(
+        _historyKey,
+        jsonEncode(trimmed.map((e) => e.toJson()).toList()),
+      );
+    } catch (_) {
+      // Persistência opcional; nunca deve interromper o fluxo principal.
+    }
+  }
+
+  Future<void> deleteItinerary(String id) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final existing = await loadItineraryHistory();
+      final filtered = existing.where((item) => item.id != id).toList();
+      await prefs.setString(
+        _historyKey,
+        jsonEncode(filtered.map((e) => e.toJson()).toList()),
+      );
+    } catch (_) {
+      // Ignora erro de escrita local.
+    }
+  }
+
+  Future<SavedItinerary?> loadLastItinerary() async {
+    final history = await loadItineraryHistory();
+    return history.isEmpty ? null : history.first;
+  }
+}

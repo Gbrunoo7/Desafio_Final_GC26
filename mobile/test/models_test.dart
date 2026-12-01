@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:itinerarios_personalizados/models/itinerary.dart';
 import 'package:itinerarios_personalizados/models/place.dart';
+import 'package:itinerarios_personalizados/services/feedback_service.dart';
 import 'package:itinerarios_personalizados/services/location_service.dart';
+import 'package:itinerarios_personalizados/services/mock_api_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('Place serializa e desserializa respeitando docs/contrato-dados.md', () {
@@ -76,6 +81,32 @@ void main() {
     expect(km, lessThan(0.5));
     expect(LocationService.formatDistance(0.35), '350 m');
     expect(LocationService.formatDistance(2.46), '2,5 km');
+  });
+
+  test('FeedbackService migra formato legado sem recursão', () async {
+    final mock = MockItineraryApiService(simulatedDelay: Duration.zero);
+    const req = ItineraryRequest(
+      location: LocationPoint(latitude: -30.0308, longitude: -51.2300),
+      date: '2026-11-30',
+      maxStops: 2,
+    );
+    final resp = await mock.createItinerary(req);
+    final legacyPayload = jsonEncode({
+      'itinerary': resp.toJson(),
+      'request': req.toJson(),
+      'user_location': req.location.toJson(),
+      'starting_label': 'Meu GPS',
+    });
+
+    SharedPreferences.setMockInitialValues({
+      'last_saved_itinerary_v1': legacyPayload,
+    });
+
+    final service = FeedbackService();
+    final history = await service.loadItineraryHistory();
+
+    expect(history.length, 1);
+    expect(history.first.itinerary.stops.length, 2);
   });
 }
 

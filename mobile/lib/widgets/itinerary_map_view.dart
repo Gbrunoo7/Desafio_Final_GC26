@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../config.dart';
 import '../models/itinerary.dart';
 import '../models/place.dart';
+import '../services/feedback_service.dart';
 import '../services/location_service.dart';
 import '../services/navigation_service.dart';
 import '../theme/app_theme.dart';
@@ -16,12 +17,20 @@ class ItineraryMapView extends StatefulWidget {
     required this.userLocation,
     required this.stops,
     this.initialSelectedIndex = 0,
+    this.visitedIds = const {},
+    this.nextStopIndex,
+    this.voteFor,
+    this.onVote,
     this.onTapStopDetails,
   });
 
   final LocationPoint userLocation;
   final List<ItineraryStop> stops;
   final int initialSelectedIndex;
+  final Set<String> visitedIds;
+  final int? nextStopIndex;
+  final PlaceVote Function(String placeId)? voteFor;
+  final void Function(int index, String placeId, PlaceVote vote)? onVote;
   final ValueChanged<int>? onTapStopDetails;
 
   @override
@@ -96,6 +105,55 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
     }
   }
 
+  Marker _buildStopMarker(int i) {
+    final visited = widget.visitedIds.contains(widget.stops[i].place.idOrigem);
+    final isSelected = i == _selectedIndex;
+    final markerColor = visited
+        ? const Color(0xFF1F7A3E)
+        : (isSelected ? AppTheme.primary : AppTheme.accent);
+    return Marker(
+      point: LatLng(
+        widget.stops[i].place.latitude,
+        widget.stops[i].place.longitude,
+      ),
+      width: isSelected ? 46 : 36,
+      height: isSelected ? 46 : 36,
+      child: GestureDetector(
+        onTap: () => _selectStop(i),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          decoration: BoxDecoration(
+            color: markerColor,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 3),
+            boxShadow: const [
+              BoxShadow(
+                color: Colors.black38,
+                blurRadius: 6,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: visited
+              ? const Icon(
+                  Icons.check_rounded,
+                  color: Colors.white,
+                  size: 19,
+                )
+              : Text(
+                  '${i + 1}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final userLatLng =
@@ -108,6 +166,13 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
 
     final selectedStop =
         widget.stops.isNotEmpty ? widget.stops[_selectedIndex] : null;
+    final selectedVisited = selectedStop != null &&
+        widget.visitedIds.contains(selectedStop.place.idOrigem);
+    final selectedIsNext =
+        selectedStop != null && widget.nextStopIndex == _selectedIndex;
+    final selectedVote = selectedStop != null && widget.voteFor != null
+        ? widget.voteFor!(selectedStop.place.idOrigem)
+        : PlaceVote.none;
 
     return Stack(
       children: [
@@ -139,7 +204,7 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                   width: 40,
                   height: 40,
                   child: Tooltip(
-                    message: 'Ponto de partida',
+                    message: 'Sua localização',
                     child: Container(
                       decoration: BoxDecoration(
                         color: const Color(0xFF2563EB),
@@ -162,43 +227,7 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                   ),
                 ),
                 for (var i = 0; i < widget.stops.length; i++)
-                  Marker(
-                    point: LatLng(
-                      widget.stops[i].place.latitude,
-                      widget.stops[i].place.longitude,
-                    ),
-                    width: i == _selectedIndex ? 46 : 36,
-                    height: i == _selectedIndex ? 46 : 36,
-                    child: GestureDetector(
-                      onTap: () => _selectStop(i),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        decoration: BoxDecoration(
-                          color: i == _selectedIndex
-                              ? AppTheme.primary
-                              : AppTheme.accent,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 3),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Colors.black38,
-                              blurRadius: 6,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '${i + 1}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  _buildStopMarker(i),
               ],
             ),
           ],
@@ -210,7 +239,7 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
             heroTag: 'center_user_map',
             backgroundColor: Colors.white,
             foregroundColor: AppTheme.primary,
-            tooltip: 'Centralizar na partida',
+            tooltip: 'Centralizar na localização',
             onPressed: () => _mapController.move(userLatLng, 14.5),
             child: const Icon(Icons.my_location),
           ),
@@ -243,7 +272,16 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                             separatorBuilder: (context, index) =>
                                 const SizedBox(width: 6),
                             itemBuilder: (context, index) {
+                              final isVisited = widget.visitedIds
+                                  .contains(widget.stops[index].place.idOrigem);
                               return ChoiceChip(
+                                avatar: isVisited
+                                    ? const Icon(
+                                        Icons.check_circle,
+                                        size: 15,
+                                        color: Color(0xFF1F7A3E),
+                                      )
+                                    : null,
                                 label: Text('Parada ${index + 1}'),
                                 selected: index == _selectedIndex,
                                 visualDensity: VisualDensity.compact,
@@ -253,33 +291,117 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                           ),
                         ),
                       const SizedBox(height: 10),
-                      InkWell(
-                        onTap: widget.onTapStopDetails != null
-                            ? () => widget.onTapStopDetails!(_selectedIndex)
-                            : null,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${_selectedIndex + 1}. ${selectedStop.place.nome}',
-                              style: const TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.ink,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              onTap: widget.onTapStopDetails != null
+                                  ? () => widget.onTapStopDetails!(_selectedIndex)
+                                  : null,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (selectedVisited || selectedIsNext)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 4),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: selectedVisited
+                                              ? const Color(0xFF1F7A3E)
+                                                  .withValues(alpha: 0.12)
+                                              : AppTheme.primary
+                                                  .withValues(alpha: 0.12),
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          selectedVisited
+                                              ? 'Visitada ✓'
+                                              : 'Próxima parada',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: selectedVisited
+                                                ? const Color(0xFF1F7A3E)
+                                                : AppTheme.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  Text(
+                                    '${_selectedIndex + 1}. ${selectedStop.place.nome}',
+                                    style: const TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    selectedStop.place.endereco,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: AppTheme.mutedInk,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              selectedStop.place.endereco,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                color: AppTheme.mutedInk,
-                              ),
+                          ),
+                          if (widget.onVote != null)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Gostei',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => widget.onVote!(
+                                    _selectedIndex,
+                                    selectedStop.place.idOrigem,
+                                    selectedVote == PlaceVote.liked
+                                        ? PlaceVote.none
+                                        : PlaceVote.liked,
+                                  ),
+                                  icon: Icon(
+                                    selectedVote == PlaceVote.liked
+                                        ? Icons.thumb_up_rounded
+                                        : Icons.thumb_up_outlined,
+                                    size: 20,
+                                    color: selectedVote == PlaceVote.liked
+                                        ? const Color(0xFF1F7A3E)
+                                        : AppTheme.mutedInk,
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Não gostei',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => widget.onVote!(
+                                    _selectedIndex,
+                                    selectedStop.place.idOrigem,
+                                    selectedVote == PlaceVote.rejected
+                                        ? PlaceVote.none
+                                        : PlaceVote.rejected,
+                                  ),
+                                  icon: Icon(
+                                    selectedVote == PlaceVote.rejected
+                                        ? Icons.thumb_down_rounded
+                                        : Icons.thumb_down_outlined,
+                                    size: 20,
+                                    color: selectedVote == PlaceVote.rejected
+                                        ? const Color(0xFFC0392B)
+                                        : AppTheme.mutedInk,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                        ],
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -335,4 +457,3 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
     );
   }
 }
-

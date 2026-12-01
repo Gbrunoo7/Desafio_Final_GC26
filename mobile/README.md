@@ -44,8 +44,9 @@ mobile/
       feedback_service.dart    leitura/escrita em SharedPreferences
     screens/
       home_screen.dart         fluxo voz -> digitação -> wizard deslizável (PageView)
+      history_screen.dart      histórico local de roteiros passados com avaliação rápida
       manual_location_screen.dart  seleção manual de ponto de partida por toque no mapa
-      itinerary_screen.dart    abas Mapa | Resumo, alerta de trajeto longo, troca e feedback
+      itinerary_screen.dart    progresso automático por GPS, abas Mapa | Resumo, troca e feedback
       map_screen.dart          tela dedicada envolvendo ItineraryMapView
     widgets/
       pulsing_mic_button.dart  botão circular de voz com animação pulsante

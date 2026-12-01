@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../config.dart';
@@ -12,6 +14,7 @@ import '../theme/app_theme.dart';
 import '../widgets/pulsing_mic_button.dart';
 import '../widgets/top_notification.dart';
 import '../widgets/user_menu_overlay.dart';
+import 'history_screen.dart';
 import 'itinerary_screen.dart';
 import 'manual_location_screen.dart';
 
@@ -60,6 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final LocationService _locationService;
   late final VoiceService _voiceService;
   final TextEditingController _textController = TextEditingController();
+  final FocusNode _typingFocusNode = FocusNode();
   final PageController _configPageController = PageController();
 
   // Fluxo: Voz -> (opcional Digitar) -> Wizard deslizável de Configuração
@@ -81,16 +85,35 @@ class _HomeScreenState extends State<HomeScreen> {
   ManualPointResult? _manualPoint;
   bool _loadingLocation = false;
 
-  // Voz
+  // Voz (detecta automaticamente fim da fala e avança sem duplicar)
   bool _isListening = false;
+  double _soundLevel = 0.0;
   String? _voiceStatus;
+  Timer? _silenceAdvanceTimer;
+  String _lastHeardWords = '';
+  bool _voiceAdvanceTriggered = false;
   bool _submitting = false;
 
-  // Conexão e feedback local
+  // Conexão, feedback local e histórico de roteiros
   String _apiBaseUrl = AppConfig.defaultApiBaseUrl;
   bool _useMock = AppConfig.defaultUseMock;
   int _rejectedCount = 0;
   int _likedCount = 0;
+  List<SavedItinerary> _history = const [];
+
+  SavedItinerary? get _lastSavedItinerary =>
+      _history.isEmpty ? null : _history.first;
+
+  bool get _hasActiveItinerary =>
+      _lastSavedItinerary != null && !_lastSavedItinerary!.isCompleted;
+
+  bool get _isMockActive =>
+      _useMock || widget.apiServiceOverride is MockItineraryApiService;
+
+  Future<bool> _confirmIfActiveItinerary() async {
+    if (!_hasActiveItinerary) return true;
+    return showReplaceActiveItineraryOverlay(context);
+  }
 
   @override
   void initState() {
@@ -103,8 +126,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _silenceAdvanceTimer?.cancel();
     _voiceService.stopListening();
     _textController.dispose();
+    _typingFocusNode.dispose();
     _configPageController.dispose();
     super.dispose();
   }
@@ -113,12 +138,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final url = await _feedbackService.getApiBaseUrl();
     final useMock = await _feedbackService.getUseMock();
     final feedback = await _feedbackService.loadFeedback();
+    final history = await _feedbackService.loadItineraryHistory();
     if (!mounted) return;
     setState(() {
       _apiBaseUrl = url;
       _useMock = useMock;
       _likedCount = feedback.liked.length;
       _rejectedCount = feedback.rejected.length;
+      _history = history;
     });
     await _refreshLocation();
   }
@@ -157,62 +184,109 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _scheduleAutoFinishVoice() {
+    _silenceAdvanceTimer?.cancel();
+    _silenceAdvanceTimer = Timer(const Duration(milliseconds: 2200), () {
+      if (!mounted || !_isListening || _voiceAdvanceTriggered) return;
+      final spoken = _textController.text.trim();
+      if (spoken.isNotEmpty) {
+        _finishVoiceAndAdvance(spoken);
+      }
+    });
+  }
+
+  Future<void> _finishVoiceAndAdvance(String spokenText) async {
+    if (_voiceAdvanceTriggered) return;
+    final cleaned = spokenText.trim();
+    if (cleaned.isEmpty) return;
+
+    _voiceAdvanceTriggered = true;
+    _silenceAdvanceTimer?.cancel();
+    await _voiceService.stopListening();
+    if (!mounted) return;
+
+    _textController.text = cleaned;
+    _enterConfigureFrom(_HomeScreenStateMode.voice, surprise: false);
+  }
+
   Future<void> _toggleVoice() async {
     if (_isListening) {
+      _silenceAdvanceTimer?.cancel();
       await _voiceService.stopListening();
       if (!mounted) return;
-      final hasWords = _textController.text.trim().isNotEmpty;
-      if (hasWords) {
-        _enterConfigureFrom(
-          _HomeScreenStateMode.voice,
-          surprise: false,
-        );
+      final full = _textController.text.trim();
+      if (full.isNotEmpty) {
+        _voiceAdvanceTriggered = true;
+        _enterConfigureFrom(_HomeScreenStateMode.voice, surprise: false);
       } else {
         setState(() {
           _isListening = false;
+          _soundLevel = 0.0;
           _voiceStatus = 'Nenhuma fala captada. Tente novamente ou digite.';
         });
       }
       return;
     }
 
+    _silenceAdvanceTimer?.cancel();
+    _voiceAdvanceTriggered = false;
+    _lastHeardWords = '';
+    _textController.clear();
     setState(() {
-      _voiceStatus = 'Iniciando microfone...';
+      _voiceStatus = 'Preparando microfone...';
       _surpriseMeMode = false;
     });
 
     final started = await _voiceService.startListening(
+      onSoundLevel: (level) {
+        if (!mounted || !_isListening) return;
+        setState(() => _soundLevel = level);
+      },
       onResult: (words, isFinal) {
-        if (!mounted) return;
-        setState(() {
-          _textController.text = words;
-          _textController.selection = TextSelection.fromPosition(
-            TextPosition(offset: _textController.text.length),
+        if (!mounted || _voiceAdvanceTriggered) return;
+        final cleaned = words.trim();
+        if (cleaned.isNotEmpty) {
+          final changed = cleaned != _lastHeardWords;
+          _lastHeardWords = cleaned;
+          _textController.value = TextEditingValue(
+            text: cleaned,
+            selection: TextSelection.collapsed(offset: cleaned.length),
           );
-        });
-        if (isFinal) {
-          if (words.trim().isNotEmpty) {
-            _enterConfigureFrom(_HomeScreenStateMode.voice, surprise: false);
-          } else {
-            setState(() => _isListening = false);
+          if (changed) {
+            _scheduleAutoFinishVoice();
+            setState(() {});
           }
+        }
+        if (isFinal && cleaned.isNotEmpty) {
+          _finishVoiceAndAdvance(cleaned);
         }
       },
       onStatus: (status) {
-        if (!mounted) return;
+        if (!mounted || _voiceAdvanceTriggered) return;
         if (status == 'done' || status == 'notListening') {
-          if (_textController.text.trim().isNotEmpty &&
-              _mode == _HomeScreenStateMode.voice) {
-            _enterConfigureFrom(_HomeScreenStateMode.voice, surprise: false);
+          _silenceAdvanceTimer?.cancel();
+          final current = _textController.text.trim();
+          if (current.isNotEmpty && _mode == _HomeScreenStateMode.voice) {
+            _finishVoiceAndAdvance(current);
           } else {
-            setState(() => _isListening = false);
+            setState(() {
+              _isListening = false;
+              _soundLevel = 0.0;
+            });
           }
         }
       },
       onError: (err) {
-        if (!mounted) return;
+        if (!mounted || _voiceAdvanceTriggered) return;
+        _silenceAdvanceTimer?.cancel();
+        final current = _textController.text.trim();
+        if (current.isNotEmpty && _mode == _HomeScreenStateMode.voice) {
+          _finishVoiceAndAdvance(current);
+          return;
+        }
         setState(() {
           _isListening = false;
+          _soundLevel = 0.0;
           _voiceStatus =
               'Microfone indisponível ($err). Use "Prefiro digitar".';
         });
@@ -223,11 +297,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (started) {
       setState(() {
         _isListening = true;
-        _voiceStatus = 'Pode falar o que você está afim de fazer...';
+        _voiceStatus = 'Pode falar agora — estou ouvindo...';
       });
     } else {
       setState(() {
         _isListening = false;
+        _soundLevel = 0.0;
         _voiceStatus =
             'Voz indisponível neste aparelho. Use "Prefiro digitar".';
       });
@@ -235,25 +310,41 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openTypingScreen() {
+    _silenceAdvanceTimer?.cancel();
     if (_isListening) {
       _voiceService.stopListening();
     }
     setState(() {
       _isListening = false;
+      _soundLevel = 0.0;
       _voiceStatus = null;
       _mode = _HomeScreenStateMode.typing;
     });
+    // Foca o campo suavemente somente após a troca de tela (evita lag do teclado).
+    Future<void>.delayed(const Duration(milliseconds: 220), () {
+      if (mounted && _mode == _HomeScreenStateMode.typing) {
+        _typingFocusNode.requestFocus();
+      }
+    });
+  }
+
+  void _startSurpriseMe() {
+    _enterConfigureFrom(_HomeScreenStateMode.voice, surprise: true);
   }
 
   void _resetAndReturnHome() {
-    FocusScope.of(context).unfocus();
+    _silenceAdvanceTimer?.cancel();
+    _typingFocusNode.unfocus();
     if (_isListening) {
       _voiceService.stopListening();
     }
     setState(() {
       _isListening = false;
+      _soundLevel = 0.0;
       _voiceStatus = null;
       _surpriseMeMode = false;
+      _lastHeardWords = '';
+      _voiceAdvanceTriggered = false;
       _textController.clear();
       _configPage = 0;
       _mode = _HomeScreenStateMode.voice;
@@ -261,6 +352,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _confirmCancelToHome() async {
+    _typingFocusNode.unfocus();
     final shouldExit = await showTopCancelWarningOverlay(context);
     if (shouldExit && mounted) {
       _resetAndReturnHome();
@@ -271,16 +363,19 @@ class _HomeScreenState extends State<HomeScreen> {
     _HomeScreenStateMode source, {
     required bool surprise,
   }) {
-    FocusScope.of(context).unfocus();
+    _silenceAdvanceTimer?.cancel();
+    _typingFocusNode.unfocus();
     if (_isListening) {
       _voiceService.stopListening();
     }
     setState(() {
       _isListening = false;
+      _soundLevel = 0.0;
       _voiceStatus = null;
       _previousBeforeConfigure = source;
       _surpriseMeMode = surprise;
       if (surprise) {
+        _lastHeardWords = '';
         _textController.clear();
       }
       _configPage = 0;
@@ -350,13 +445,72 @@ class _HomeScreenState extends State<HomeScreen> {
     return '$d/$m/${date.year}';
   }
 
+  String _budgetShortLabel() {
+    if (_budget == 0) return 'Grátis';
+    if (_budget >= 500) return 'Livre';
+    return 'Até R\$ ${_budget.round()}';
+  }
+
   bool get _canGenerate {
     if (_mode != _HomeScreenStateMode.configure) return false;
     return _surpriseMeMode || _textController.text.trim().isNotEmpty;
   }
 
+  Future<void> _openSavedItinerary() async {
+    final saved = _lastSavedItinerary;
+    if (saved == null) return;
+    final api = _resolveApiService();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ItineraryScreen(
+          initialItinerary: saved.itinerary,
+          originalRequest: saved.request,
+          userLocation: saved.userLocation,
+          apiService: api,
+          feedbackService: _feedbackService,
+          locationService: _locationService,
+          startingLabel: saved.startingLabel,
+          savedId: saved.id,
+          createdAt: saved.createdAt,
+          initialVisitedIds: saved.visitedStopIds,
+          isMockMode: _isMockActive,
+        ),
+      ),
+    );
+    await _reloadLocalState();
+  }
+
+  Future<void> _openHistoryScreen() async {
+    final api = _resolveApiService();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => HistoryScreen(
+          apiService: api,
+          feedbackService: _feedbackService,
+          locationService: _locationService,
+          isMockMode: _isMockActive,
+        ),
+      ),
+    );
+    await _reloadLocalState();
+  }
+
+  Future<void> _reloadLocalState() async {
+    final feedback = await _feedbackService.loadFeedback();
+    final history = await _feedbackService.loadItineraryHistory();
+    if (!mounted) return;
+    setState(() {
+      _likedCount = feedback.liked.length;
+      _rejectedCount = feedback.rejected.length;
+      _history = history;
+    });
+  }
+
   Future<void> _generateItinerary() async {
     if (_submitting || !_canGenerate) return;
+
+    if (!await _confirmIfActiveItinerary()) return;
+    if (!mounted) return;
 
     setState(() => _submitting = true);
 
@@ -389,6 +543,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
       final api = _resolveApiService();
       final response = await api.createItinerary(request);
+      final now = DateTime.now();
+
+      await _feedbackService.saveItinerary(
+        SavedItinerary(
+          id: response.itineraryId,
+          createdAt: now,
+          itinerary: response,
+          request: request,
+          userLocation: location,
+          startingLabel: startingLabel,
+        ),
+      );
 
       if (!mounted) return;
       await Navigator.of(context).push(
@@ -399,17 +565,18 @@ class _HomeScreenState extends State<HomeScreen> {
             userLocation: location,
             apiService: api,
             feedbackService: _feedbackService,
+            locationService: _locationService,
             startingLabel: startingLabel,
+            savedId: response.itineraryId,
+            createdAt: now,
+            isMockMode: _isMockActive,
           ),
         ),
       );
 
-      final updatedFeedback = await _feedbackService.loadFeedback();
       if (!mounted) return;
-      setState(() {
-        _likedCount = updatedFeedback.liked.length;
-        _rejectedCount = updatedFeedback.rejected.length;
-      });
+      _resetAndReturnHome();
+      await _reloadLocalState();
     } on ApiException catch (error) {
       if (!mounted) return;
       _showErrorDialog(error.message);
@@ -635,6 +802,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 context,
                 likedCount: _likedCount,
                 rejectedCount: _rejectedCount,
+                historyCount: _history.length,
+                onOpenHistory: _openHistoryScreen,
               ),
               icon: CircleAvatar(
                 radius: 17,
@@ -651,7 +820,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    // Nas telas de digitação e configuração: sem logo, botão X que exibe aviso de cima para baixo
+    // Nas telas de digitação e configuração: sem logo, botão X com aviso de baixo para cima
     return AppBar(
       automaticallyImplyLeading: false,
       leading: IconButton(
@@ -680,32 +849,33 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget? _buildBottomBar() {
     if (_mode == _HomeScreenStateMode.typing) {
-      final hasText = _textController.text.trim().isNotEmpty;
+      // Sem MediaQuery.viewInsets aqui: o Scaffold nativo reposiciona o rodapé em 60/120fps.
       return SafeArea(
         child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            8,
-            20,
-            MediaQuery.of(context).viewInsets.bottom + 14,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: hasText
-                  ? () => _enterConfigureFrom(
-                        _HomeScreenStateMode.typing,
-                        surprise: false,
-                      )
-                  : null,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              child: const Text(
-                'Continuar',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-            ),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _textController,
+            builder: (context, value, _) {
+              final hasText = value.text.trim().isNotEmpty;
+              return SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: hasText
+                      ? () => _enterConfigureFrom(
+                            _HomeScreenStateMode.typing,
+                            surprise: false,
+                          )
+                      : null,
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  child: const Text(
+                    'Continuar',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       );
@@ -789,10 +959,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      resizeToAvoidBottomInset: _mode != _HomeScreenStateMode.typing,
+      resizeToAvoidBottomInset: true,
       appBar: _buildAppBar(),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
+        duration: const Duration(milliseconds: 180),
         child: switch (_mode) {
           _HomeScreenStateMode.voice => _buildVoiceScreen(),
           _HomeScreenStateMode.typing => _buildTypingScreen(),
@@ -805,6 +975,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ---------------------------------------------------------------- Tela 1: Voz Minimalista
   Widget _buildVoiceScreen() {
+    final spokenText = _textController.text.trim();
+    final hasSpokenText = spokenText.isNotEmpty;
+
     return Center(
       key: const ValueKey('screen_voice'),
       child: SingleChildScrollView(
@@ -823,29 +996,31 @@ class _HomeScreenState extends State<HomeScreen> {
                 letterSpacing: -0.6,
               ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
             PulsingMicButton(
               isListening: _isListening,
+              soundLevel: _soundLevel,
               onPressed: _toggleVoice,
             ),
             const SizedBox(height: 14),
-            // Campo de mensagens do sistema
+            // Campo de mensagens do sistema + transcrição ao vivo enquanto ouve
             ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
+              constraints: const BoxConstraints(minHeight: 48),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (_textController.text.trim().isNotEmpty && _isListening)
+                  if (hasSpokenText && _isListening)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
-                        '“${_textController.text.trim()}”',
+                        '“$spokenText”',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: 15.5,
                           fontStyle: FontStyle.italic,
                           color: AppTheme.ink,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
+                          height: 1.35,
                         ),
                       ),
                     ),
@@ -885,10 +1060,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton.tonal(
-                    onPressed: () => _enterConfigureFrom(
-                      _HomeScreenStateMode.voice,
-                      surprise: true,
-                    ),
+                    onPressed: _startSurpriseMe,
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
@@ -903,18 +1075,59 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
+            if (_lastSavedItinerary != null) ...[
+              const SizedBox(height: 18),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  TextButton.icon(
+                    onPressed: _openSavedItinerary,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.primary,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                    label: Text(
+                      _lastSavedItinerary!.isCompleted
+                          ? 'Último roteiro'
+                          : 'Acompanhar atual (${_lastSavedItinerary!.visitedCount}/${_lastSavedItinerary!.itinerary.stops.length})',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _openHistoryScreen,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.mutedInk,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: const Icon(Icons.history_rounded, size: 17),
+                    label: Text(
+                      'Meus roteiros (${_history.length})',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  // ---------------------------------------------------------------- Tela 2: Digitação (Livre de caixas)
+  // ---------------------------------------------------------------- Tela 2: Digitação (Livre de caixas e sem lag de teclado)
   Widget _buildTypingScreen() {
-    final hasText = _textController.text.trim().isNotEmpty;
-
     return ListView(
       key: const ValueKey('screen_typing'),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       children: [
         const Text(
@@ -928,34 +1141,43 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(height: 20),
-        TextField(
-          controller: _textController,
-          autofocus: true,
-          maxLines: 4,
-          minLines: 3,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (val) {
-            if (val.trim().isNotEmpty) {
-              _enterConfigureFrom(
-                _HomeScreenStateMode.typing,
-                surprise: false,
-              );
-            }
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _textController,
+          builder: (context, value, _) {
+            final hasText = value.text.trim().isNotEmpty;
+            return TextField(
+              controller: _textController,
+              focusNode: _typingFocusNode,
+              maxLines: 4,
+              minLines: 3,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (val) {
+                if (val.trim().isNotEmpty) {
+                  _enterConfigureFrom(
+                    _HomeScreenStateMode.typing,
+                    surprise: false,
+                  );
+                }
+              },
+              style: const TextStyle(fontSize: 16, color: AppTheme.ink),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: Colors.white,
+                hintText:
+                    'Ex.: Quero visitar um museu acessível e tomar um café...',
+                suffixIcon: hasText
+                    ? IconButton(
+                        tooltip: 'Limpar',
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () {
+                          _lastHeardWords = '';
+                          _textController.clear();
+                        },
+                      )
+                    : null,
+              ),
+            );
           },
-          style: const TextStyle(fontSize: 16, color: AppTheme.ink),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: Colors.white,
-            hintText: 'Ex.: Quero visitar um museu acessível e tomar um café...',
-            suffixIcon: hasText
-                ? IconButton(
-                    tooltip: 'Limpar',
-                    icon: const Icon(Icons.close, size: 18),
-                    onPressed: () => setState(() => _textController.clear()),
-                  )
-                : null,
-          ),
-          onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 24),
         const Text(
@@ -1177,6 +1399,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildStopsAndDateStep() {
+    final summaryChips = <String>[
+      _locationSource == _LocationSource.manual && _manualPoint != null
+          ? 'Ponto manual'
+          : 'Meu GPS',
+      if (_accessible) 'Acessível',
+      _budgetShortLabel(),
+      if (_transport != null) _transport!.label,
+    ];
+
     return _buildStepFrame(
       title: 'Quantas paradas e quando?',
       subtitle: _surpriseMeMode
@@ -1231,7 +1462,7 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             }),
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: 24),
           const Text(
             'Data do passeio',
             style: TextStyle(
@@ -1247,6 +1478,43 @@ class _HomeScreenState extends State<HomeScreen> {
             selected: true,
             onTap: _pickDate,
             trailing: const Icon(Icons.calendar_today_outlined, size: 19),
+          ),
+          const SizedBox(height: 22),
+          const Text(
+            'Resumo das suas escolhas',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.mutedInk,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: summaryChips
+                .map(
+                  (label) => Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: AppTheme.cardBorder),
+                    ),
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.ink,
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
           ),
         ],
       ),
