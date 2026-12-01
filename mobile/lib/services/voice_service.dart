@@ -38,6 +38,7 @@ class VoiceService {
 
   Future<bool> startListening({
     required void Function(String recognizedWords, bool isFinal) onResult,
+    void Function(double normalizedLevel)? onSoundLevel,
     void Function(String status)? onStatus,
     void Function(String error)? onError,
   }) async {
@@ -47,11 +48,21 @@ class VoiceService {
     await _speech.listen(
       listenOptions: SpeechListenOptions(
         localeId: _localeId,
-        listenFor: const Duration(seconds: 30),
-        pauseFor: const Duration(seconds: 4),
+        listenMode: ListenMode.dictation,
+        listenFor: const Duration(seconds: 60),
+        pauseFor: const Duration(seconds: 3),
         partialResults: true,
-        cancelOnError: true,
+        autoPunctuation: true,
+        enableHapticFeedback: true,
+        cancelOnError: false,
       ),
+      onSoundLevelChange: onSoundLevel == null
+          ? null
+          : (level) {
+              // No Android o nível costuma variar aprox. de -2 a 10 dB.
+              final normalized = ((level + 2.0) / 12.0).clamp(0.0, 1.0);
+              onSoundLevel(normalized);
+            },
       onResult: (result) {
         onResult(result.recognizedWords, result.finalResult);
       },

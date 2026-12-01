@@ -83,6 +83,29 @@ class ItineraryRequest {
         'feedback_aprovados': feedbackAprovados,
         'transport': transport?.apiValue,
       };
+
+  factory ItineraryRequest.fromJson(Map<String, dynamic> json) {
+    final rawPrefs = json['preferences'];
+    final rawRej = json['feedback_rejeitados'];
+    final rawApr = json['feedback_aprovados'];
+    return ItineraryRequest(
+      location: LocationPoint.fromJson(
+        Map<String, dynamic>.from(json['location'] as Map),
+      ),
+      date: json['date'].toString(),
+      preferences:
+          rawPrefs is List ? rawPrefs.map((e) => e.toString()).toList() : const [],
+      budget: (json['budget'] as num?)?.toDouble() ?? 100.0,
+      accessible: json['accessible'] as bool? ?? false,
+      maxStops: (json['max_stops'] as num?)?.toInt() ?? 5,
+      text: json['text']?.toString(),
+      feedbackRejeitados:
+          rawRej is List ? rawRej.map((e) => e.toString()).toList() : const [],
+      feedbackAprovados:
+          rawApr is List ? rawApr.map((e) => e.toString()).toList() : const [],
+      transport: TransportMode.fromApiValue(json['transport']?.toString()),
+    );
+  }
 }
 
 class WeatherInfo {
@@ -129,6 +152,15 @@ class WeatherInfo {
           (json['precipitation_probability_max'] as num?)?.toInt(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'available': available,
+        'date': date,
+        'weather_code': weatherCode,
+        'temperature_max': temperatureMax,
+        'temperature_min': temperatureMin,
+        'precipitation_probability_max': precipitationProbabilityMax,
+      };
 }
 
 class ItineraryStop {
@@ -250,6 +282,21 @@ class ItineraryResponse {
       notes: rawNotes.map((e) => e.toString()).toList(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'itinerary_id': itineraryId,
+        'selection_method': selectionMethod,
+        'weather': weather.toJson(),
+        'stops': stops.map((s) => s.toJson()).toList(),
+        'estimated_cost': estimatedCost,
+        'cost_unknown_stops': costUnknownStops,
+        'visit_minutes': visitMinutes,
+        'travel_minutes': travelMinutes,
+        'estimated_minutes': estimatedMinutes,
+        'total_distance_km': totalDistanceKm,
+        'transport': transport?.apiValue,
+        'notes': notes,
+      };
 }
 
 class ReplaceStopRequest {

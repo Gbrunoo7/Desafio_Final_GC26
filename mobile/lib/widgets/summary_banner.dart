@@ -19,7 +19,7 @@ class SummaryBanner extends StatelessWidget {
         ? 'Gratuito'
         : 'R\$ ${itinerary.estimatedCost.toStringAsFixed(0)}';
     if (itinerary.costUnknownStops > 0) {
-      return '$base + ${itinerary.costUnknownStops} s/ preço';
+      return '$base*';
     }
     return base;
   }
@@ -32,108 +32,98 @@ class SummaryBanner extends StatelessWidget {
     return '${hours}h ${mins}min';
   }
 
+  void _showNotesSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Detalhes das estimativas',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.ink,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (startingLabel != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Saída: $startingLabel${itinerary.transport != null ? ' • ${itinerary.transport!.label}' : ''}',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.ink,
+                  ),
+                ),
+              ),
+            for (final note in itinerary.notes)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.info_outline,
+                        size: 16,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        note,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          height: 1.4,
+                          color: AppTheme.mutedInk,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final weather = itinerary.weather;
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppTheme.primary, AppTheme.primaryLight],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primary.withValues(alpha: 0.22),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  weather.available
-                      ? (weather.isRainy ? Icons.umbrella : Icons.wb_sunny)
-                      : Icons.cloud_off,
-                  size: 18,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      weather.summaryLabel,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                    if (startingLabel != null)
-                      Text(
-                        'Saída: $startingLabel${itinerary.transport != null ? ' • ${itinerary.transport!.label}' : ''}',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 11.5,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  itinerary.selectionMethod == 'ia' ? 'IA' : 'Regras',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Linha 1: 3 métricas essenciais
+            Row(
               children: [
                 Expanded(
                   child: _Metric(
-                    label: 'Custo',
+                    label: itinerary.costUnknownStops > 0
+                        ? 'Custo (*parcial)'
+                        : 'Custo',
                     value: _formatCost(),
                   ),
                 ),
                 _Divider(),
                 Expanded(
                   child: _Metric(
-                    label: itinerary.travelMinutes != null
-                        ? 'Total est.'
-                        : 'Visitas',
+                    label: itinerary.travelMinutes != null ? 'Tempo' : 'Visitas',
                     value: _formatDuration(itinerary.estimatedMinutes),
                   ),
                 ),
@@ -148,36 +138,50 @@ class SummaryBanner extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-          if (itinerary.notes.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            for (final note in itinerary.notes)
-              Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.info_outline,
-                      size: 14,
-                      color: Colors.white.withValues(alpha: 0.85),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        note,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.90),
-                          fontSize: 11.5,
-                          height: 1.3,
-                        ),
-                      ),
-                    ),
-                  ],
+            const Divider(height: 18, color: AppTheme.cardBorder),
+            // Linha 2: Clima resumido + ícone discreto para avisos (notes)
+            Row(
+              children: [
+                Icon(
+                  weather.available
+                      ? (weather.isRainy ? Icons.umbrella : Icons.wb_sunny_outlined)
+                      : Icons.cloud_off_outlined,
+                  size: 16,
+                  color: AppTheme.primary,
                 ),
-              ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    weather.summaryLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.mutedInk,
+                    ),
+                  ),
+                ),
+                if (itinerary.notes.isNotEmpty)
+                  IconButton(
+                    tooltip: 'Ver avisos das estimativas',
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    padding: EdgeInsets.zero,
+                    onPressed: () => _showNotesSheet(context),
+                    icon: const Icon(
+                      Icons.info_outline_rounded,
+                      size: 18,
+                      color: AppTheme.mutedInk,
+                    ),
+                  ),
+              ],
+            ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -188,9 +192,9 @@ class _Divider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 1,
-      height: 28,
-      margin: const EdgeInsets.symmetric(horizontal: 8),
-      color: Colors.white.withValues(alpha: 0.22),
+      height: 26,
+      margin: const EdgeInsets.symmetric(horizontal: 10),
+      color: AppTheme.cardBorder,
     );
   }
 }
@@ -211,10 +215,12 @@ class _Metric extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.8),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: AppTheme.mutedInk,
             fontSize: 11,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 2),
@@ -223,8 +229,8 @@ class _Metric extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            color: Colors.white,
-            fontSize: 14,
+            color: AppTheme.ink,
+            fontSize: 15.5,
             fontWeight: FontWeight.w800,
           ),
         ),

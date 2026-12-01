@@ -23,6 +23,10 @@ class LocationService {
     longitude: AppConfig.defaultLongitude,
   );
 
+  /// Raio de aproximação (~80 m) para assumir automaticamente que o usuário
+  /// chegou na parada e avançar o progresso do itinerário.
+  static const double arrivalRadiusKm = 0.08;
+
   Future<LocationResult> getCurrentLocation() async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -74,6 +78,35 @@ class LocationService {
     }
   }
 
+  /// Acompanha a localização em primeiro plano com filtro de 15 m para detectar
+  /// automaticamente a chegada do usuário às paradas do roteiro.
+  Stream<LocationPoint> watchPosition() async* {
+    try {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) return;
+
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.always &&
+          permission != LocationPermission.whileInUse) {
+        return;
+      }
+
+      await for (final pos in Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: 15,
+        ),
+      )) {
+        yield LocationPoint(
+          latitude: pos.latitude,
+          longitude: pos.longitude,
+        );
+      }
+    } catch (_) {
+      // Falhas de GPS não devem interromper a navegação do app.
+    }
+  }
+
   /// Distância em linha reta (Haversine) em quilômetros.
   static double distanceKm(
     double lat1,
@@ -101,4 +134,3 @@ class LocationService {
 
   static double _toRadians(double deg) => deg * pi / 180.0;
 }
-

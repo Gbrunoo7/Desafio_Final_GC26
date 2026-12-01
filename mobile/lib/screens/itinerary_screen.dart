@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../config.dart';
@@ -7,6 +9,7 @@ import '../services/api_service.dart';
 import '../services/feedback_service.dart';
 import '../services/location_service.dart';
 import '../services/navigation_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/itinerary_map_view.dart';
 import '../widgets/stop_card.dart';
 import '../widgets/stop_details_sheet.dart';
@@ -23,7 +26,12 @@ class ItineraryScreen extends StatefulWidget {
     required this.userLocation,
     required this.apiService,
     required this.feedbackService,
+    this.locationService,
     this.startingLabel,
+    this.savedId,
+    this.createdAt,
+    this.initialVisitedIds = const [],
+    this.isMockMode = false,
   });
 
   final ItineraryResponse initialItinerary;
@@ -31,30 +39,170 @@ class ItineraryScreen extends StatefulWidget {
   final LocationPoint userLocation;
   final ItineraryApiService apiService;
   final FeedbackService feedbackService;
+  final LocationService? locationService;
   final String? startingLabel;
+  final String? savedId;
+  final DateTime? createdAt;
+  final List<String> initialVisitedIds;
+  final bool isMockMode;
 
   @override
   State<ItineraryScreen> createState() => _ItineraryScreenState();
 }
 
-class _ItineraryScreenState extends State<ItineraryScreen> {
+class _ItineraryScreenState extends State<ItineraryScreen>
+    with WidgetsBindingObserver {
+  late final LocationService _locationService;
   late ItineraryResponse _itinerary;
   late ItineraryRequest _currentRequest;
+  late LocationPoint _liveLocation;
+  late String _savedId;
+  late DateTime _createdAt;
+
   Set<String> _likedIds = {};
   Set<String> _rejectedIds = {};
+  late Set<String> _visitedIds;
+  StreamSubscription<LocationPoint>? _positionSub;
+
   int? _replacingIndex;
   bool _recalculatingTransport = false;
 
-  // Abre primeiro no Mapa (conforme fluxo definido)
+  // Abre primeiro no Mapa, já focado na próxima parada pendente.
   _ItineraryViewMode _viewMode = _ItineraryViewMode.map;
   int _selectedMapIndex = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _locationService = widget.locationService ?? LocationService();
     _itinerary = widget.initialItinerary;
     _currentRequest = widget.originalRequest;
+    _liveLocation = widget.userLocation;
+    _savedId = widget.savedId ?? widget.initialItinerary.itineraryId;
+    _createdAt = widget.createdAt ?? DateTime.now();
+    _visitedIds = widget.initialVisitedIds.toSet();
+    _selectedMapIndex = _firstPendingStopIndex() ?? 0;
     _loadFeedback();
+    _startProximityTracking();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _positionSub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Quando o usuário volta do Google Maps / Waze, verifica automaticamente a posição atual.
+    if (state == AppLifecycleState.resumed) {
+      _checkCurrentGpsOnce();
+    }
+  }
+
+  int? _firstPendingStopIndex() {
+    for (var i = 0; i < _itinerary.stops.length; i++) {
+      if (!_visitedIds.contains(_itinerary.stops[i].place.idOrigem)) {
+        return i;
+      }
+    }
+    return null;
+  }
+
+  int get _visitedCount {
+    return _itinerary.stops
+        .where((s) => _visitedIds.contains(s.place.idOrigem))
+        .length;
+  }
+
+  void _startProximityTracking() {
+    _positionSub = _locationService.watchPosition().listen(
+      _handleLiveLocation,
+      onError: (_) {},
+    );
+  }
+
+  Future<void> _checkCurrentGpsOnce() async {
+    final result = await _locationService.getCurrentLocation();
+    if (!mounted || !result.isFromGps) return;
+    _handleLiveLocation(result.point);
+  }
+
+  Future<void> _handleLiveLocation(LocationPoint point) async {
+    if (!mounted) return;
+    final newlyVisited = <ItineraryStop>[];
+
+    for (final stop in _itinerary.stops) {
+      if (_visitedIds.contains(stop.place.idOrigem)) continue;
+      final distKm = LocationService.distanceKm(
+        point.latitude,
+        point.longitude,
+        stop.place.latitude,
+        stop.place.longitude,
+      );
+      if (distKm <= LocationService.arrivalRadiusKm) {
+        newlyVisited.add(stop);
+      }
+    }
+
+    if (newlyVisited.isEmpty) {
+      setState(() => _liveLocation = point);
+      return;
+    }
+
+    setState(() {
+      _liveLocation = point;
+      for (final stop in newlyVisited) {
+        _visitedIds.add(stop.place.idOrigem);
+      }
+      final nextIndex = _firstPendingStopIndex();
+      if (nextIndex != null) {
+        _selectedMapIndex = nextIndex;
+      }
+    });
+
+    await _persistProgress();
+    if (!mounted) return;
+
+    final arrivedName = newlyVisited.first.place.nome;
+    final nextIdx = _firstPendingStopIndex();
+    if (nextIdx != null) {
+      final nextName = _itinerary.stops[nextIdx].place.nome;
+      showTopNotification(
+        context,
+        'Você chegou em $arrivedName! Próxima: $nextName',
+      );
+    } else {
+      showTopNotification(
+        context,
+        'Roteiro concluído! Avalie os locais visitados para melhorar as próximas sugestões.',
+      );
+    }
+  }
+
+  Future<void> _simulateNextArrival() async {
+    final nextIdx = _firstPendingStopIndex();
+    if (nextIdx == null) return;
+    final target = _itinerary.stops[nextIdx].place;
+    await _handleLiveLocation(
+      LocationPoint(latitude: target.latitude, longitude: target.longitude),
+    );
+  }
+
+  Future<void> _persistProgress() async {
+    await widget.feedbackService.saveItinerary(
+      SavedItinerary(
+        id: _savedId,
+        createdAt: _createdAt,
+        itinerary: _itinerary,
+        request: _currentRequest,
+        userLocation: _liveLocation,
+        startingLabel: widget.startingLabel,
+        visitedStopIds: _visitedIds.toList(),
+      ),
+    );
   }
 
   Future<void> _loadFeedback() async {
@@ -97,6 +245,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         _currentRequest = updatedRequest;
         _itinerary = updatedItinerary;
       });
+      await _persistProgress();
+      if (!mounted) return;
       showTopNotification(
         context,
         'Roteiro recalculado para ${mode.label}.',
@@ -161,9 +311,12 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
       );
       if (!mounted) return;
       final newPlaceName = response.stops[index].place.nome;
+      final nextItinerary = _itinerary.applyReplacement(response);
       setState(() {
-        _itinerary = _itinerary.applyReplacement(response);
+        _itinerary = nextItinerary;
       });
+      await _persistProgress();
+      if (!mounted) return;
       showTopNotification(
         context,
         'Parada ${index + 1} trocada para $newPlaceName.',
@@ -203,6 +356,53 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     }
   }
 
+  void _showNavigationChooser(Place place) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Como chegar em ${place.nome}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.ink,
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  _openNavigation(place, waze: false);
+                },
+                icon: const Icon(Icons.map_outlined, size: 18),
+                label: const Text('Abrir no Google Maps'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  _openNavigation(place, waze: true);
+                },
+                icon: const Icon(Icons.navigation_outlined, size: 18),
+                label: const Text('Abrir no Waze'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _openDetailsSheet(int index) {
     final stop = _itinerary.stops[index];
     showModalBottomSheet<void>(
@@ -217,8 +417,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         index: index,
         stop: stop,
         distanceFromUserKm: LocationService.distanceKm(
-          widget.userLocation.latitude,
-          widget.userLocation.longitude,
+          _liveLocation.latitude,
+          _liveLocation.longitude,
           stop.place.latitude,
           stop.place.longitude,
         ),
@@ -237,15 +437,88 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final total = _itinerary.stops.length;
+    final visited = _visitedCount;
+    final nextIdx = _firstPendingStopIndex();
+    final progress = total == 0 ? 0.0 : visited / total;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text('Roteiro • ${_itinerary.stops.length} paradas'),
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          tooltip: 'Voltar ao menu principal',
+          onPressed: () =>
+              Navigator.of(context).popUntil((route) => route.isFirst),
+          icon: const Icon(Icons.close_rounded, size: 26),
+        ),
+        title: Text('Roteiro • $total paradas'),
       ),
       body: Column(
         children: [
+          // Barra discreta de acompanhamento automático do progresso
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      nextIdx == null
+                          ? Icons.check_circle_rounded
+                          : Icons.my_location_rounded,
+                      size: 15,
+                      color: nextIdx == null
+                          ? const Color(0xFF1F7A3E)
+                          : AppTheme.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        nextIdx == null
+                            ? 'Roteiro concluído ($visited/$total visitadas)'
+                            : '$visited de $total visitadas • Próxima: ${_itinerary.stops[nextIdx].place.nome}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.ink,
+                        ),
+                      ),
+                    ),
+                    if (widget.isMockMode && nextIdx != null)
+                      TextButton(
+                        onPressed: _simulateNextArrival,
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        child: const Text(
+                          'Simular chegada',
+                          style: TextStyle(fontSize: 11.5),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 4,
+                    backgroundColor: AppTheme.cardBorder,
+                    color: nextIdx == null
+                        ? const Color(0xFF1F7A3E)
+                        : AppTheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
           // Alternância Mapa (1ª aba) | Resumo (2ª aba)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
             child: SizedBox(
               width: double.infinity,
               child: SegmentedButton<_ItineraryViewMode>(
@@ -271,9 +544,13 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
           Expanded(
             child: _viewMode == _ItineraryViewMode.map
                 ? ItineraryMapView(
-                    userLocation: widget.userLocation,
+                    userLocation: _liveLocation,
                     stops: _itinerary.stops,
                     initialSelectedIndex: _selectedMapIndex,
+                    visitedIds: _visitedIds,
+                    nextStopIndex: nextIdx,
+                    voteFor: _voteFor,
+                    onVote: _handleVote,
                     onTapStopDetails: _openDetailsSheet,
                   )
                 : ListView(
@@ -299,13 +576,16 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                           isLast: i == _itinerary.stops.length - 1,
                           stop: _itinerary.stops[i],
                           distanceFromUserKm: LocationService.distanceKm(
-                            widget.userLocation.latitude,
-                            widget.userLocation.longitude,
+                            _liveLocation.latitude,
+                            _liveLocation.longitude,
                             _itinerary.stops[i].place.latitude,
                             _itinerary.stops[i].place.longitude,
                           ),
                           transport: _currentRequest.transport,
                           vote: _voteFor(_itinerary.stops[i].place.idOrigem),
+                          isVisited: _visitedIds
+                              .contains(_itinerary.stops[i].place.idOrigem),
+                          isNextStop: nextIdx == i,
                           isReplacing: _replacingIndex == i,
                           onTapDetails: () => _openDetailsSheet(i),
                           onReplace: () => _handleReplaceStop(i),
@@ -314,14 +594,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                             _itinerary.stops[i].place.idOrigem,
                             vote,
                           ),
-                          onOpenMaps: () => _openNavigation(
-                            _itinerary.stops[i].place,
-                            waze: false,
-                          ),
-                          onOpenWaze: () => _openNavigation(
-                            _itinerary.stops[i].place,
-                            waze: true,
-                          ),
+                          onNavigate: () =>
+                              _showNavigationChooser(_itinerary.stops[i].place),
                           onViewOnMap: () => _focusStopOnMap(i),
                         ),
                     ],

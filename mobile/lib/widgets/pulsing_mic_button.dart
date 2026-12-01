@@ -7,10 +7,12 @@ class PulsingMicButton extends StatefulWidget {
     super.key,
     required this.isListening,
     required this.onPressed,
+    this.soundLevel = 0.0,
   });
 
   final bool isListening;
   final VoidCallback onPressed;
+  final double soundLevel; // 0.0 a 1.0
 
   @override
   State<PulsingMicButton> createState() => _PulsingMicButtonState();
@@ -53,34 +55,41 @@ class _PulsingMicButtonState extends State<PulsingMicButton>
   Widget build(BuildContext context) {
     final activeColor =
         widget.isListening ? Colors.red.shade600 : AppTheme.primary;
+    final label = widget.isListening
+        ? 'Ouvindo...\ntoque p/ parar'
+        : 'Toque para falar';
 
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        final pulse = widget.isListening ? _controller.value : 0.0;
+        final basePulse = widget.isListening ? _controller.value : 0.0;
+        final voiceBoost =
+            widget.isListening ? (widget.soundLevel * 28.0) : 0.0;
         return SizedBox(
-          width: 244,
-          height: 244,
+          width: 248,
+          height: 248,
           child: Stack(
             alignment: Alignment.center,
             children: [
               Container(
-                width: 204 + (pulse * 36),
-                height: 204 + (pulse * 36),
+                width: (202 + (basePulse * 20) + voiceBoost).clamp(190, 248),
+                height: (202 + (basePulse * 20) + voiceBoost).clamp(190, 248),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: activeColor.withValues(
-                    alpha: widget.isListening ? 0.14 - (pulse * 0.08) : 0.07,
+                    alpha: widget.isListening ? 0.14 - (basePulse * 0.06) : 0.07,
                   ),
                 ),
               ),
               Container(
-                width: 186 + (pulse * 18),
-                height: 186 + (pulse * 18),
+                width: (186 + (basePulse * 12) + (voiceBoost * 0.6))
+                    .clamp(180, 226),
+                height: (186 + (basePulse * 12) + (voiceBoost * 0.6))
+                    .clamp(180, 226),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: activeColor.withValues(
-                    alpha: widget.isListening ? 0.22 - (pulse * 0.08) : 0.12,
+                    alpha: widget.isListening ? 0.22 - (basePulse * 0.06) : 0.12,
                   ),
                 ),
               ),
@@ -114,9 +123,7 @@ class _PulsingMicButtonState extends State<PulsingMicButton>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    widget.isListening
-                        ? 'Ouvindo...\ntoque p/ parar'
-                        : 'Toque para falar',
+                    label,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Colors.white,
