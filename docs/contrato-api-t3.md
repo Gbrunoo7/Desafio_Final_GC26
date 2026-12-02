@@ -39,7 +39,7 @@ Gera um roteiro de até 5 paradas.
 | `budget` | não (100) | Orçamento **total** do roteiro. |
 | `accessible` | não (false) | Exige acessibilidade: remove `tem_rampa = nao` e `selo = nao_informada`. |
 | `max_stops` | não (5) | Entre 1 e 5. |
-| `text` | não | Pedido livre; a voz é transcrita no celular e enviada aqui. |
+| `text` | não | Pedido livre; a voz é transcrita no celular e enviada aqui. Restrições citadas nele só **apertam** os filtros: "cadeirante", "rampa" etc. ligam `accessible`; "até R$ 50" ou "sem gastar nada" baixam `budget`. O ajuste aparece em `notes`. |
 | `feedback_rejeitados` | não | IDs marcados "Não gostei"; viram filtro rígido. |
 | `feedback_aprovados` | não | IDs marcados "Gostei"; entram como contexto para a IA. |
 | `transport` | não | `a_pe`, `bicicleta`, `transporte_publico` ou `carro`. Sem ele, o deslocamento não é estimado. |
