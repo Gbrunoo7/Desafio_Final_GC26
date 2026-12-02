@@ -116,7 +116,13 @@ uvicorn app.main:app --reload
 
 Documentação interativa: `http://127.0.0.1:8000/docs`
 
-Sem `SUPABASE_URL`, o backend usa [`data/lugares_exemplo.json`](data/lugares_exemplo.json). Sem provedor de IA configurado, o roteiro é montado por regras.
+Sem `SUPABASE_URL`, o backend usa [`data/lugares_exemplo.json`](data/lugares_exemplo.json). A IA é o Google Gemini: com `AI_API_KEY` vazia (chave gratuita em [aistudio.google.com/apikey](https://aistudio.google.com/apikey)), o roteiro é montado por regras.
+
+### Publicar no Render
+
+O arquivo [`render.yaml`](render.yaml) descreve o serviço (plano gratuito). No Render: **New → Blueprint**, escolha este repositório e preencha em *Environment* os segredos `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `AI_API_KEY`. O deploy é refeito a cada push na `main` que altere `backend/`, `prompts/` ou `data/`. O plano gratuito hiberna após 15 min sem uso; a primeira requisição depois disso pode levar cerca de 50 s.
+
+No app, use a URL pública: `flutter run --dart-define=API_BASE_URL=https://<servico>.onrender.com`.
 
 ## Executar o aplicativo mobile (Flutter / Android via USB)
 
