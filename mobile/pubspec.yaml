@@ -6,7 +6,7 @@ version: 0.1.0+1
 environment:
   sdk: ">=3.4.0 <4.0.0"
 
-# Dependências do MVP: adicionar com `flutter pub add` (ver README).
+# Dependências do MVP (uso de cada uma no README).
 dependencies:
   flutter:
     sdk: flutter

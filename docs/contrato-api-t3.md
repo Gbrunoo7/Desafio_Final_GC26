@@ -161,3 +161,13 @@ POST /itineraries/{itinerary_id}/stops/{stop_index}/replace
 | `500` | Erro inesperado: `{"detail": "erro interno"}`. |
 
 Falhas da Open-Meteo ou da IA **não** geram erro: o backend segue sem filtro de clima ou monta o roteiro por regras.
+
+## Cliente mobile (T4)
+
+O app Flutter ([`mobile/lib/services/api_service.dart`](../mobile/lib/services/api_service.dart)) usa apenas `GET /health`, `POST /itineraries` e `POST /itineraries/stops/replace`; a rota de compatibilidade não é chamada pelo app.
+
+- Campos opcionais da entrada (`text`, `transport`, `reason`) são enviados como `null` explícito.
+- Na troca, o app envia `candidates: []` e reenvia em `current_stops` as paradas exatamente como recebeu em `stops`.
+- Em erro, o app exibe o campo `detail`; por isso a mensagem deve continuar em português e sem detalhes internos.
+
+Esse formato é verificado em `backend/tests/test_mobile_contract.py`. Qualquer mudança de campo nesta API precisa ser refletida em `mobile/lib/models/`.

@@ -32,6 +32,7 @@ Todos rodam sem rede: `tests/conftest.py` substitui fonte de dados, clima e IA.
 - Supabase: timeout vira `DataSourceError`; `SUPABASE_URL` sem https é recusada (exceto localhost). ✅
 - Inativos devolvidos pela fonte (Supabase ou arquivo) são descartados e nunca chegam ao roteiro. ✅
 - Troca reiniciada em outro processo continua válida porque recebe o estado no payload. ✅
+- Contrato com o app Flutter: payload com `null` explícito, todos os transportes, troca reenviando `stops` como vieram e `detail` nos erros (`test_mobile_contract.py`). ✅
 
 ## Executar
 
@@ -39,6 +40,8 @@ Todos rodam sem rede: `tests/conftest.py` substitui fonte de dados, clima e IA.
 cd backend
 .venv/bin/pytest -q
 ```
+
+O lado do app tem testes próprios (`cd mobile && flutter test`), executados no job `mobile` do CI.
 
 ## Pendente
 
