@@ -1,0 +1,7 @@
+fonte,campo,coluna_encontrada,ausentes,total,%_ausentes
+Mapa — eventos,nome,name,0,2,0.0
+Mapa — eventos,preço do evento,preco,2,2,100.0
+Mapa — ocorrências,data inicial,startsOn.date,0,2,0.0
+Mapa — ocorrências,horário inicial,startsAt.date,0,2,0.0
+Mapa — ocorrências,custo/preço,price,0,2,0.0
+Mapa — ocorrências,espaço associado,spaceId,0,2,0.0

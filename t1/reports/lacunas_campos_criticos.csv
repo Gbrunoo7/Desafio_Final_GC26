@@ -1,0 +1,13 @@
+fonte,campo,coluna_encontrada,ausentes,total,%_ausentes
+Mapa da Cultura — espaços,nome,name,0,3,0.0
+Mapa da Cultura — espaços,acessibilidade,acessibilidade,2,3,66.7
+Mapa da Cultura — espaços,horário,horario,2,3,66.7
+Mapa da Cultura — espaços,custo/preço,não encontrada,3,3,100.0
+Mapa da Cultura — espaços,latitude,location.latitude,0,3,0.0
+Mapa da Cultura — espaços,longitude,location.longitude,0,3,0.0
+OpenStreetMap — elementos,nome,não encontrada,0,0,
+OpenStreetMap — elementos,acessibilidade,não encontrada,0,0,
+OpenStreetMap — elementos,horário,não encontrada,0,0,
+OpenStreetMap — elementos,custo/preço,não encontrada,0,0,
+OpenStreetMap — elementos,latitude,não encontrada,0,0,
+OpenStreetMap — elementos,longitude,não encontrada,0,0,
