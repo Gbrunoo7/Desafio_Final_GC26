@@ -207,3 +207,16 @@ def test_plan_by_rules_puts_venue_event_in_same_stop():
     assert len(stops) == 2
     assert {"museu", "expo"} in stops
     assert {"parque"} in stops
+
+
+def test_free_trip_excludes_unknown_prices():
+    from app.services.itinerary import fits_budget
+
+    unknown = make_place("u", custo_tipo="nao_informado", valor_estimado=None)
+    paid_unknown = make_place("pu", custo_tipo="pago", valor_estimado=None)
+    free = make_place("f", custo_tipo="gratis", valor_estimado=None)
+
+    assert not fits_budget(unknown, 0)
+    assert not fits_budget(paid_unknown, 0)
+    assert fits_budget(free, 0)
+    assert fits_budget(unknown, 10)

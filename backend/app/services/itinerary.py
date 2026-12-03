@@ -122,10 +122,11 @@ def is_accessible(place: Place) -> bool:
 def fits_budget(place: Place, remaining_budget: float) -> bool:
     if place.valor_estimado is not None:
         return place.valor_estimado <= remaining_budget
-    # Pago sem valor conhecido só é aceito se ainda houver algum orçamento.
-    if place.custo_tipo == CostType.pago:
-        return remaining_budget > 0
-    return True
+    if place.custo_tipo == CostType.gratis:
+        return True
+    # Preço desconhecido (pago sem valor ou não informado) só entra se ainda houver orçamento:
+    # num passeio gratuito não dá para garantir que não haverá gasto.
+    return remaining_budget > 0
 
 
 def known_cost(place: Place) -> float | None:
