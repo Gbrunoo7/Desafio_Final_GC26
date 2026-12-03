@@ -10,4 +10,13 @@ Este diretório guarda apenas os templates de prompt versionados que definem o c
 - Nunca substituir dados estruturados por texto livre sem validação posterior.
 - Não incluir credenciais, dados privados ou instruções internas no prompt.
 
+## Versões
+
+| Arquivo | Em uso | Mudança |
+|---|---|---|
+| `itinerario_v1.md` | não | Versão inicial (máximo de paradas). |
+| `itinerario_v2.md` | **sim** | Pede de 3 até o máximo de paradas; a v1 costumava parar em 2. |
+
+Nova versão = novo arquivo; aponte `PROMPT_PATH` em `backend/app/services/ai.py` para ele.
+
 Manter os prompts simples. Nenhum framework de agentes é necessário nesta fase.

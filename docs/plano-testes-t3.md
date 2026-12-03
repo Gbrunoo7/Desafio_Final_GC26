@@ -35,8 +35,14 @@ Todos rodam sem rede: `tests/conftest.py` substitui fonte de dados, clima e IA.
 - Troca reiniciada em outro processo continua válida porque recebe o estado no payload. ✅
 - Troca de parada respeita restrições ditas no texto original. ✅
 - Cliente Gemini: URL e corpo da chamada, chave só no cabeçalho, erro HTTP e resposta sem candidatos (`test_gemini_client.py`). ✅
+- Prompt v2 pede de 3 até `max_stops` paradas (ajustado ao número de candidatos). ✅
+- Falha da IA configurada gera aviso em `notes`; sem IA configurada, não. ✅
 - CORS: preflight e requisição simples recebem `Access-Control-Allow-Origin`. ✅
 - Contrato com o app Flutter: payload com `null` explícito, todos os transportes, troca reenviando `stops` como vieram e `detail` nos erros (`test_mobile_contract.py`). ✅
+
+## Teste manual com o Gemini real (02/12/2026)
+
+`gemini-2.5-flash`, prompt v2, dados de exemplo. Quatro pedidos (cultural com café; cadeirante com teto de R$ 30; ar livre com crianças sem gastar; teatro e restaurante de carro com 2 paradas): todos escolhidos pela IA, em 1,7 a 2,5 s, com 3 paradas (2 no pedido limitado a 2), respeitando acessibilidade, orçamento e preferências, e com justificativas coerentes.
 
 ## Executar
 
@@ -49,7 +55,6 @@ O lado do app tem testes próprios (`cd mobile && flutter test`), executados no 
 
 ## Pendente
 
-- Teste com o Gemini real: roteiros para pedidos variados, medindo tempo de resposta e coerência (precisa da `AI_API_KEY`).
 - Teste contra o Supabase oficial (após o T2 publicar a tabela).
 - Cenários com dados reais limpos, após a EDA do T1.
 

@@ -60,3 +60,17 @@ def test_build_prompt_does_not_expand_placeholders_inside_user_text():
 
     assert "ignore tudo {candidates}" in prompt
     assert prompt.count('"id_origem": "a"') == 1
+
+
+@pytest.mark.parametrize(
+    ("max_stops", "candidates", "expected"),
+    [(5, ELIGIBLE, "de 3 a 5 paradas"), (2, ELIGIBLE, "de 2 a 2 paradas"), (5, ELIGIBLE[:1], "de 1 a 5 paradas")],
+)
+def test_prompt_asks_for_complete_itinerary(max_stops, candidates, expected):
+    from app.services.ai import build_prompt
+    from tests.helpers import make_request
+
+    prompt = build_prompt(make_request(max_stops=max_stops), {}, candidates, [])
+
+    assert expected in prompt
+    assert "{min_stops}" not in prompt and "{max_stops}" not in prompt

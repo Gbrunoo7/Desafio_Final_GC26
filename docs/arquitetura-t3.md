@@ -54,8 +54,8 @@ O GitHub Actions executa o pipeline criado pelos T1/T2: coleta Mapa da Cultura e
 4. O backend lê os lugares ativos (Supabase ou arquivo local) e valida cada um contra o contrato.
 5. O backend consulta a previsão da Open-Meteo. Há chuva quando a probabilidade máxima do dia é ≥ 50% (ou, sem probabilidade, pelo código do tempo); tempestade conta sempre. Se a consulta falhar, segue sem o filtro de chuva.
 6. Filtros rígidos removem: inativos, rejeitados, sem acessibilidade exigida, ao ar livre com chuva, fechados no dia, eventos fora da agenda e acima do orçamento.
-7. Com IA configurada: os 30 candidatos mais próximos vão no prompt; a IA escolhe e ordena até 5 e justifica.
-8. O backend valida a resposta (IDs existentes, sem repetição, limite de paradas e orçamento). Se for rejeitada, ou se não houver IA, o roteiro é montado por regras.
+7. Com IA configurada: os 30 candidatos mais próximos vão no prompt ([`prompts/itinerario_v2.md`](../prompts/itinerario_v2.md)); a IA escolhe e ordena de 3 até `max_stops` paradas (menos só se orçamento ou candidatos não permitirem) e justifica.
+8. O backend valida a resposta (IDs existentes, sem repetição, limite de paradas e orçamento). Se for rejeitada, ou se não houver IA, o roteiro é montado por regras; quando a IA estava configurada mas falhou, um aviso vai em `notes`.
 9. Eventos a até 50 m de outro item escolhido são agrupados numa parada só (o evento é o principal).
 10. O backend calcula custo, tempo e distâncias e devolve o JSON com avisos (`notes`).
 

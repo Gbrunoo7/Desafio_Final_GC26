@@ -15,8 +15,10 @@ from app.config import REPO_ROOT, settings
 from app.schemas import ItineraryRequest, Location, Place
 from app.services.itinerary import calculate_totals, distance_between
 
-PROMPT_PATH = REPO_ROOT / "prompts" / "itinerario_v1.md"
+PROMPT_PATH = REPO_ROOT / "prompts" / "itinerario_v2.md"
 MAX_AI_CANDIDATES = 30
+# Roteiro "completo": a IA deve tentar pelo menos esse número de paradas.
+MIN_AI_STOPS = 3
 
 
 class LLMClient(Protocol):
@@ -121,7 +123,9 @@ def build_prompt(
     candidates: list[Place],
     liked: list[Place],
 ) -> str:
+    min_stops = max(1, min(MIN_AI_STOPS, request.max_stops, len(candidates)))
     values = {
+        "{min_stops}": str(min_stops),
         "{max_stops}": str(request.max_stops),
         "{date}": request.date.isoformat(),
         "{budget}": f"{request.budget:.2f}",
