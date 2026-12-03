@@ -65,6 +65,10 @@ class _ItineraryScreenState extends State<ItineraryScreen>
   StreamSubscription<LocationPoint>? _positionSub;
 
   int? _replacingIndex;
+
+  // Lugares já trocados nesta sessão: não voltam em trocas seguintes (evita alternar
+  // entre dois lugares), mas não são salvos como "Não gostei".
+  final Set<String> _replacedIds = {};
   bool _recalculatingTransport = false;
 
   // Abre primeiro no Mapa, já focado na próxima parada pendente.
@@ -300,10 +304,19 @@ class _ItineraryScreenState extends State<ItineraryScreen>
     if (_replacingIndex != null) return;
     setState(() => _replacingIndex = index);
 
+    final replaced = _itinerary.stops[index];
+    final replacedIds = {
+      replaced.place.idOrigem,
+      for (final place in replaced.sameVenue) place.idOrigem,
+    };
+
     try {
       final response = await widget.apiService.replaceStop(
         ReplaceStopRequest(
-          originalRequest: _currentRequest,
+          originalRequest: _currentRequest.excluding({
+            ..._replacedIds,
+            ...replacedIds,
+          }),
           currentStops: _itinerary.stops,
           stopIndex: index,
           reason: 'Usuário solicitou troca rápida pelo app',
@@ -314,6 +327,7 @@ class _ItineraryScreenState extends State<ItineraryScreen>
       final nextItinerary = _itinerary.applyReplacement(response);
       setState(() {
         _itinerary = nextItinerary;
+        _replacedIds.addAll(replacedIds);
       });
       await _persistProgress();
       if (!mounted) return;
