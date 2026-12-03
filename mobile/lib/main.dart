@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'screens/home_screen.dart';
@@ -32,6 +33,34 @@ class ItinerariosApp extends StatelessWidget {
       title: 'Itinerários Personalizados',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(),
+      builder: (context, child) {
+        if (!kIsWeb || child == null) return child ?? const SizedBox.shrink();
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth <= 540) return child;
+            return ColoredBox(
+              color: const Color(0xFFE6ECEF),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x1F000000),
+                          blurRadius: 28,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: ClipRect(child: child),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
       home: HomeScreen(
         apiServiceOverride: apiServiceOverride,
         feedbackService: feedbackService,
