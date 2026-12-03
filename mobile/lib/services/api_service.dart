@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -109,13 +108,13 @@ class HttpItineraryApiService implements ItineraryApiService {
       throw const ApiException(
         'Tempo esgotado ao conectar ao backend. Verifique se a API está no ar.',
       );
-    } on SocketException {
+    } on http.ClientException {
       throw ApiException(
         'Não foi possível conectar em $baseUrl. Verifique a rede ou ative o modo simulado.',
       );
-    } on http.ClientException {
+    } catch (_) {
       throw ApiException(
-        'Falha na comunicação com $baseUrl. Verifique a conexão.',
+        'Não foi possível conectar em $baseUrl. Verifique a rede ou ative o modo simulado.',
       );
     }
   }
