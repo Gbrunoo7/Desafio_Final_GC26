@@ -1,8 +1,7 @@
 """Seleção das paradas pela IA a partir de candidatos já filtrados.
 
-O provedor de LLM ainda não foi escolhido. Para ligá-lo, implemente uma classe com
-`async def complete(self, prompt: str) -> str` e devolva-a em `get_llm_client()`.
-Sem cliente, ou se a resposta for rejeitada, o roteiro é montado por regras.
+Provedor: Google Gemini (API REST `generateContent`), ativado por `AI_API_KEY`.
+Sem chave, ou se a resposta for rejeitada, o roteiro é montado por regras.
 """
 
 import json
@@ -10,7 +9,9 @@ import re
 from pathlib import Path
 from typing import Protocol
 
-from app.config import REPO_ROOT
+import httpx
+
+from app.config import REPO_ROOT, settings
 from app.schemas import ItineraryRequest, Location, Place
 from app.services.itinerary import calculate_totals, distance_between
 
@@ -30,9 +31,62 @@ class AIUnavailableError(RuntimeError):
     """O provedor de IA falhou ou não respondeu."""
 
 
+class GeminiClient:
+    """Cliente mínimo da API do Gemini, pedindo resposta em JSON."""
+
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        base_url: str,
+        timeout: float,
+        client: httpx.AsyncClient | None = None,
+        thinking_budget: int | None = 0,
+    ):
+        self.api_key = api_key
+        self.thinking_budget = thinking_budget
+        self.url = f"{base_url.rstrip('/')}/models/{model}:generateContent"
+        self.timeout = timeout
+        self.client = client
+
+    async def complete(self, prompt: str) -> str:
+        body = {
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.4},
+        }
+        if self.thinking_budget is not None:
+            body["generationConfig"]["thinkingConfig"] = {"thinkingBudget": self.thinking_budget}
+        # A chave vai no cabeçalho, nunca na URL (não aparece em logs de acesso).
+        headers = {"x-goog-api-key": self.api_key}
+        if self.client is None:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                response = await client.post(self.url, json=body, headers=headers)
+        else:
+            response = await self.client.post(self.url, json=body, headers=headers, timeout=self.timeout)
+        response.raise_for_status()
+        data = response.json()
+        try:
+            parts = data["candidates"][0]["content"]["parts"]
+        except (KeyError, IndexError, TypeError) as error:
+            # Sem candidato: bloqueio de segurança ou resposta vazia.
+            raise AIUnavailableError("Gemini não devolveu conteúdo") from error
+        return "".join(
+            part.get("text", "")
+            for part in parts
+            if isinstance(part, dict) and not part.get("thought")
+        )
+
+
 def get_llm_client() -> LLMClient | None:
-    # Ponto de integração do provedor escolhido pela equipe (usa AI_API_URL/AI_API_KEY).
-    return None
+    if not settings.ai_api_key:
+        return None
+    return GeminiClient(
+        api_key=settings.ai_api_key,
+        model=settings.ai_model,
+        base_url=settings.ai_api_url,
+        timeout=settings.ai_timeout_seconds,
+        thinking_budget=settings.ai_thinking_budget,
+    )
 
 
 def load_prompt_template(path: Path = PROMPT_PATH) -> str:

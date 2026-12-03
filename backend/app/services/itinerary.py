@@ -1,5 +1,6 @@
 """Filtros rígidos, montagem do roteiro por regras e cálculos de custo, tempo e distância."""
 
+import re
 import unicodedata
 from datetime import date, datetime
 from math import asin, cos, radians, sin, sqrt
@@ -210,6 +211,94 @@ def infer_preferences(text: str | None, places: list[Place]) -> list[str]:
         if f" {word} " in normalized and category not in found:
             found.append(category)
     return found
+
+
+# ---------------------------------------------------------------- restrições do texto
+
+# Termos que indicam necessidade de acessibilidade física.
+ACCESSIBILITY_TERMS = (
+    "cadeirante",
+    "cadeira de rodas",
+    "mobilidade reduzida",
+    "acessivel",
+    "acessiveis",
+    "acessibilidade",
+    "rampa",
+    "deficiencia",
+    "deficiente",
+    "pcd",
+    "muleta",
+    "muletas",
+    "andador",
+)
+# Palavras logo antes do termo que anulam o pedido ("não precisa ser acessível")
+# ou mudam o sentido ("preço acessível").
+ACCESSIBILITY_BLOCKERS = {"nao", "dispenso", "preco", "precos", "valor", "valores", "custo"}
+BLOCKER_WINDOW_WORDS = 3
+
+FREE_PATTERNS = (
+    r"\bsem gastar(?: nada| dinheiro)?\b(?! muito| tanto| demais| mais)",
+    r"\bnao (?:quero|posso|vou) gastar(?: nada| dinheiro)?\b(?! muito| tanto| demais| mais)",
+    r"\b(?:tudo|so|somente|apenas) (?:de graca|gratis|gratuito|coisas? gratuitas?|lugares? gratuitos?)",
+    r"\bzero reais\b",
+)
+_NUMBER = r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)"
+MONEY_PATTERNS = (
+    r"r\$\s*" + _NUMBER,
+    _NUMBER + r"\s*(?:reais|real|contos?|pilas?)\b",
+)
+
+
+def _parse_money(raw: str) -> float:
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?", raw):
+        raw = raw.replace(".", "")
+    return float(raw.replace(",", "."))
+
+
+def text_requires_accessibility(text: str | None) -> bool:
+    if not text:
+        return False
+    words = normalize(text).replace(",", " ").replace(".", " ").split()
+    joined = " ".join(words)
+    for term in ACCESSIBILITY_TERMS:
+        for match in re.finditer(rf"\b{re.escape(term)}\b", joined):
+            before = joined[: match.start()].split()[-BLOCKER_WINDOW_WORDS:]
+            if not ACCESSIBILITY_BLOCKERS & set(before):
+                return True
+    return False
+
+
+def text_budget_cap(text: str | None) -> float | None:
+    """Teto de gasto citado no texto. Com vários valores, usa o maior (limite superior)."""
+    if not text:
+        return None
+    normalized = normalize(text)
+    if any(re.search(pattern, normalized) for pattern in FREE_PATTERNS):
+        return 0.0
+    values = [
+        _parse_money(match.group(1))
+        for pattern in MONEY_PATTERNS
+        for match in re.finditer(pattern, normalized)
+    ]
+    return max(values) if values else None
+
+
+def apply_text_constraints(request: ItineraryRequest) -> tuple[ItineraryRequest, list[str]]:
+    """Aplica restrições ditas no texto livre. Só restringe: nunca afrouxa os filtros da tela."""
+    updates: dict = {}
+    notes: list[str] = []
+    if not request.accessible and text_requires_accessibility(request.text):
+        updates["accessible"] = True
+        notes.append("Pelo seu pedido, incluímos apenas lugares com acessibilidade.")
+    cap = text_budget_cap(request.text)
+    if cap is not None and cap < request.budget:
+        updates["budget"] = cap
+        notes.append(
+            f"Pelo seu pedido, o orçamento considerado foi de R$ {cap:.2f}".replace(".", ",") + "."
+        )
+    if not updates:
+        return request, notes
+    return request.model_copy(update=updates), notes
 
 
 # ---------------------------------------------------------------- montagem por regras

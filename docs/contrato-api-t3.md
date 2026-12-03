@@ -39,7 +39,7 @@ Gera um roteiro de até 5 paradas.
 | `budget` | não (100) | Orçamento **total** do roteiro. |
 | `accessible` | não (false) | Exige acessibilidade: remove `tem_rampa = nao` e `selo = nao_informada`. |
 | `max_stops` | não (5) | Entre 1 e 5. |
-| `text` | não | Pedido livre; a voz é transcrita no celular e enviada aqui. |
+| `text` | não | Pedido livre; a voz é transcrita no celular e enviada aqui. Restrições citadas nele só **apertam** os filtros: "cadeirante", "rampa" etc. ligam `accessible`; "até R$ 50" ou "sem gastar nada" baixam `budget`. O ajuste aparece em `notes`. |
 | `feedback_rejeitados` | não | IDs marcados "Não gostei"; viram filtro rígido. |
 | `feedback_aprovados` | não | IDs marcados "Gostei"; entram como contexto para a IA. |
 | `transport` | não | `a_pe`, `bicicleta`, `transporte_publico` ou `carro`. Sem ele, o deslocamento não é estimado. |
@@ -161,3 +161,13 @@ POST /itineraries/{itinerary_id}/stops/{stop_index}/replace
 | `500` | Erro inesperado: `{"detail": "erro interno"}`. |
 
 Falhas da Open-Meteo ou da IA **não** geram erro: o backend segue sem filtro de clima ou monta o roteiro por regras.
+
+## Cliente mobile (T4)
+
+O app Flutter ([`mobile/lib/services/api_service.dart`](../mobile/lib/services/api_service.dart)) usa apenas `GET /health`, `POST /itineraries` e `POST /itineraries/stops/replace`; a rota de compatibilidade não é chamada pelo app.
+
+- Campos opcionais da entrada (`text`, `transport`, `reason`) são enviados como `null` explícito.
+- Na troca, o app envia `candidates: []` e reenvia em `current_stops` as paradas exatamente como recebeu em `stops`.
+- Em erro, o app exibe o campo `detail`; por isso a mensagem deve continuar em português e sem detalhes internos.
+
+Esse formato é verificado em `backend/tests/test_mobile_contract.py`. Qualquer mudança de campo nesta API precisa ser refletida em `mobile/lib/models/`.

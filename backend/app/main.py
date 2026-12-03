@@ -3,8 +3,10 @@ import logging
 from typing import Annotated
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.config import settings
 from app.errors import DataSourceError
 from app.examples import CREATE_EXAMPLES, REPLACE_EXAMPLES
 from app.schemas import (
@@ -57,6 +59,13 @@ app = FastAPI(
     version="0.4.0",
     description=DESCRIPTION,
     openapi_tags=TAGS,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Accept"],
 )
 
 
