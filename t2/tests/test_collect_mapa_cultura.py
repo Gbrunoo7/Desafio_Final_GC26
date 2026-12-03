@@ -1,5 +1,6 @@
 import io
 import json
+from datetime import date
 from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
@@ -51,7 +52,10 @@ def test_collect_city_preserves_api_records_and_fetches_linked_events():
         raise AssertionError(f"Endpoint inesperado: {parsed_url.path}")
 
     with patch("t2.collect_mapa_cultura.urlopen", side_effect=fake_urlopen):
-        result = collect_city(page_size=100)
+        result = collect_city(
+            page_size=100,
+            reference_date=date(2026, 12, 1),
+        )
 
     assert result["spaces"] == [source_space]
     assert result["event_occurrences"] == [source_occurrence]
@@ -60,3 +64,66 @@ def test_collect_city_preserves_api_records_and_fetches_linked_events():
     assert requested[0][1]["En_Estado"] == ["EQ(RS)"]
     assert requested[1][1]["spaceId"] == ["IN(10)"]
     assert requested[2][1]["id"] == ["IN(30)"]
+
+
+def test_collect_city_keeps_only_current_or_future_occurrences():
+    occurrences = [
+        {
+            "id": 1,
+            "eventId": 101,
+            "startsOn": {"date": "2026-12-01 00:00:00"},
+            "frequency": "once",
+        },
+        {
+            "id": 2,
+            "eventId": 102,
+            "startsOn": {"date": "2026-12-02 00:00:00"},
+            "frequency": "once",
+        },
+        {
+            "id": 3,
+            "eventId": 103,
+            "startsOn": {"date": "2026-02-21 00:00:00"},
+            "frequency": "weekly",
+            "until": {"date": "2026-12-05 00:00:00"},
+        },
+        {
+            "id": 4,
+            "eventId": 104,
+            "startsOn": {"date": "2026-02-21 00:00:00"},
+            "frequency": "weekly",
+            "until": {"date": "2026-11-30 00:00:00"},
+        },
+        {
+            "id": 5,
+            "eventId": 105,
+            "startsOn": {"date": "2026-12-01 00:00:00"},
+            "endsAt": {"date": "2026-12-02 18:00:00"},
+            "frequency": "once",
+        },
+    ]
+    events = [{"id": event_id} for event_id in (101, 102, 103, 104, 105)]
+    requested_event_ids = []
+
+    def fake_urlopen(request, timeout):
+        parsed_url = urlparse(request.full_url)
+        params = parse_qs(parsed_url.query)
+
+        if parsed_url.path.endswith("/space/find"):
+            return mock_response([{"id": 10}])
+        if parsed_url.path.endswith("/eventOccurrence/find"):
+            return mock_response(occurrences)
+        if parsed_url.path.endswith("/event/find"):
+            requested_id_list = params["id"][0][3:-1].split(",")
+            requested_event_ids.extend(requested_id_list)
+            return mock_response(
+                [event for event in events if str(event["id"]) in requested_id_list]
+            )
+        raise AssertionError(f"Endpoint inesperado: {parsed_url.path}")
+
+    with patch("t2.collect_mapa_cultura.urlopen", side_effect=fake_urlopen):
+        result = collect_city(reference_date=date(2026, 12, 2))
+
+    assert [item["id"] for item in result["event_occurrences"]] == [2, 3, 5]
+    assert requested_event_ids == ["102", "103", "105"]
+    assert result["events"] == [{"id": 102}, {"id": 103}, {"id": 105}]

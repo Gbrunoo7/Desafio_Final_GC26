@@ -32,6 +32,9 @@ O coletor do issue [#6 — Coleta de Espaços e Eventos Culturais](https://githu
 consulta a API pública do [Mapas Culturais](https://mapa.cultura.gov.br/). Filtra espaços
 por município e UF, consulta suas ocorrências e busca os eventos correspondentes. Os
 registros da API são preservados sem normalização, incluindo agenda e acessibilidade.
+A extração inclui apenas ocorrências de hoje ou futuras (considerando Porto Alegre em
+UTC-03:00), além de séries recorrentes ainda vigentes; eventos são buscados somente quando
+há uma ocorrência incluída.
 
 ## Executar
 
