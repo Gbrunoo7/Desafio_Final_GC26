@@ -29,6 +29,11 @@ from app.services.weather import WeatherUnavailableError, is_bad_weather
 
 logger = logging.getLogger(__name__)
 
+AI_FALLBACK_NOTE = (
+    "A sugestão inteligente não estava disponível agora; o roteiro foi montado "
+    "automaticamente pelas regras de distância, preferências e orçamento."
+)
+
 PlacesLoader = Callable[[], Awaitable[list[Place]]]
 WeatherFetcher = Callable[[float, float, date], Awaitable[dict]]
 
@@ -72,6 +77,7 @@ async def create_itinerary(
             method = SelectionMethod.ia
         except (AISelectionError, AIUnavailableError) as error:
             logger.warning("resposta da IA descartada (%s); usando regras", error)
+            text_notes.append(AI_FALLBACK_NOTE)
 
     if groups is None:
         groups = [

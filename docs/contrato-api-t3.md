@@ -97,7 +97,7 @@ Gera um roteiro de até 5 paradas.
 - **Mesmo local:** um evento a até 50 m de outro item escolhido vira uma parada só. O evento é o `place` e os demais vão em `same_venue`. Tempo de visita = o maior entre eles.
 - **Custo honesto:** `estimated_cost` da parada é `null` quando não há dados de preço (nunca é tratado como gratuito). O total soma só os preços conhecidos e `cost_unknown_stops` diz quantas paradas ficaram de fora. O app deve exibir isso (ex.: "R$ 75 + 1 local sem preço informado").
 - **Tempo:** `visit_minutes` soma as visitas. `travel_minutes` só é calculado com `transport` (distância em linha reta × 1,3, na velocidade média do meio). `estimated_minutes` = visita + deslocamento, quando houver.
-- `notes`: avisos em português prontos para exibir sobre o que não pôde ser estimado.
+- `notes`: avisos em português prontos para exibir: o que não pôde ser estimado, restrições lidas do texto e, se a IA estava configurada mas falhou, que o roteiro foi montado pelas regras (`selection_method: "regras"`).
 - `distance_from_previous_km`: linha reta desde o usuário (1ª parada) ou desde a parada anterior.
 
 ## `POST /itineraries/stops/replace`

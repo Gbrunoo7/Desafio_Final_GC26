@@ -34,3 +34,14 @@ O módulo de limpeza (`t1/limpeza.py`, a criar) é importado pelo pipeline diár
 - **Antes:** lacunas de acessibilidade, horários, preços, coordenadas e duplicados no bruto.
 - **Depois:** mesmas métricas após a limpeza, mostrando o ganho de qualidade.
 - Ao concluir, apoiar o T3 com cenários reais para os testes dos roteiros da IA.
+
+## Validar os roteiros com os dados limpos (T1-05)
+
+Com o JSON limpo no formato do contrato, rode na pasta `backend/`:
+
+```bash
+.venv/bin/python -m scripts.validar_roteiros --dados ../caminho/lugares_limpos.json
+.venv/bin/python -m scripts.validar_roteiros --dados ../caminho/lugares_limpos.json --ia   # com o Gemini
+```
+
+O script simula 10 perfis (acessível, chuva, gratuito, orçamento baixo, pouco tempo...), confere as regras em cada roteiro e lista, em **Dados (para o T1)**, o que vale revisar na padronização: durações improváveis, coordenadas fora de Porto Alegre, preços e acessibilidade sem informação, eventos sem datas e a distribuição de categorias.
