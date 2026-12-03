@@ -1,32 +1,20 @@
 # %% [markdown]
-# Análise exploratória inicial — dados brutos
+# Limpeza inicial — dados brutos do Mapa da Cultura e OpenStreetMap
 #
-# Notebook executável como script Python com células `# %%` (VS Code) ou convertível
-# para Jupyter. Execute a partir da raiz do repositório. Não altera os dados de origem.
-# Coloque a exportação do OSM no caminho configurado na célula de configuração.
+# Executável como script Python com células `# %%` (VS Code) ou em Jupyter.
+# Execute a partir da raiz do repositório. Os dados brutos nunca são alterados.
+# Saídas limpas e relatórios são gravados em `t1/processed/` e `t1/reports/`.
 
 # %%
 from pathlib import Path
+from html.parser import HTMLParser
 import json
+import re
 import pandas as pd
-try:
-    from IPython.display import display, Markdown
-except ModuleNotFoundError:
-    def display(value):
-        print(value)
 
-    class Markdown:
-        def __init__(self, value):
-            self.value = value
-
-        def __str__(self):
-            return self.value
-
-# Resolve a raiz do repositório a partir deste arquivo. Assim o caminho funciona
-# tanto ao executar na raiz quanto ao executar a partir da pasta do notebook.
 def find_repo_root():
-    script_file = globals().get("__file__")
     candidates = []
+    script_file = globals().get("__file__")
     if script_file:
         candidates.append(Path(script_file).resolve())
     candidates.append(Path.cwd().resolve())
@@ -34,21 +22,23 @@ def find_repo_root():
     for candidate in candidates:
         start = candidate if candidate.is_dir() else candidate.parent
         for directory in (start, *start.parents):
-            if (directory / "t2").is_dir():
+            if (directory / "t1").is_dir() and (directory / "t2").is_dir():
                 return directory
-    return Path.cwd().resolve()
+    raise FileNotFoundError(
+        "Não foi possível localizar a raiz do repositório (pastas t1 e t2)."
+    )
 
 
 ROOT = find_repo_root()
 MAPA_PATH = ROOT / "t2" / "samples" / "mapa_cultura_porto_alegre.json"
-# Ajuste para o nome/caminho da amostra bruta produzida pelo coletor OSM do T2.
-OSM_PATH = ROOT / "t2" / "samples" / "osm_porto_alegre.json"
+OSM_PATH = ROOT / "t2" / "samples" / "osm_porto_alegre.json"  # opcional
+OUTPUT_DIR = ROOT / "t1" / "processed"
+REPORT_DIR = ROOT / "t1" / "reports"
 
 # %% [markdown]
-# ## Leitura das amostras
-# O Mapa da Cultura guarda espaços, eventos e ocorrências em coleções separadas.
-# Para diagnóstico de lugares analisamos espaços e entidades OSM; eventos/ocorrências
-# recebem tabelas próprias e não são misturados à contagem de espaços.
+# ## Carregamento e normalização de entrada
+# Mapa da Cultura mantém espaços, eventos e ocorrências em coleções separadas.
+# OSM pode ser exportado em Overpass JSON ou GeoJSON FeatureCollection.
 
 # %%
 def read_json(path: Path):
@@ -60,14 +50,12 @@ def read_json(path: Path):
 mapa = read_json(MAPA_PATH)
 osm_raw = read_json(OSM_PATH)
 if mapa is None:
-    raise FileNotFoundError(f"Amostra Mapas Culturais não encontrada: {MAPA_PATH}")
+    raise FileNotFoundError(f"Amostra Mapa da Cultura não encontrada: {MAPA_PATH}")
 
 spaces = pd.json_normalize(mapa.get("spaces", []), sep=".")
-# A ocorrência e o evento são unidades distintas; reportados separadamente.
 events = pd.json_normalize(mapa.get("events", []), sep=".")
 occurrences = pd.json_normalize(mapa.get("event_occurrences", []), sep=".")
 
-# OSM Overpass pode vir como {elements:[...]}, lista, ou exportação GeoJSON.
 def osm_elements(raw):
     if raw is None:
         return []
@@ -79,160 +67,251 @@ def osm_elements(raw):
         return raw.get("features", [])
     raise ValueError("Formato OSM não reconhecido; esperado Overpass JSON ou GeoJSON FeatureCollection")
 
-osm_records = osm_elements(osm_raw)
-osm = pd.json_normalize(osm_records, sep=".")
+osm = pd.json_normalize(osm_elements(osm_raw), sep=".")
 
 # %% [markdown]
-# ## Padronização mínima para medir qualidade
-# Apenas para diagnóstico: strings em branco são consideradas ausentes. Nenhuma
-# imputação ou regra de limpeza é aplicada.
+# ## Sanitização conservadora de texto
+# Remove marcação HTML e espaços excedentes, preservando o texto visível e
+# decodificando entidades (&amp;, &nbsp; etc.). Não remove nem resume conteúdo.
 
 # %%
-def missing_mask(series):
-    return series.isna() | series.astype("string").str.strip().eq("").fillna(False)
+class VisibleTextParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+    def handle_data(self, data):
+        self.parts.append(data)
 
-def first_column(df, names):
-    return next((name for name in names if name in df.columns), None)
-
-def exact_duplicate_count(df):
-    if df.empty:
-        return 0
-
-    def normalize(value):
-        if isinstance(value, (list, dict)):
-            return json.dumps(value, ensure_ascii=False, sort_keys=True)
+def clean_text(value):
+    if not isinstance(value, str):
         return value
+    parser = VisibleTextParser()
+    try:
+        parser.feed(value)
+        parser.close()
+        text = " ".join(parser.parts) if ("<" in value and ">" in value) else value
+    except Exception:
+        text = re.sub(r"<[^>]*>", " ", value)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
 
-    normalized = pd.DataFrame({
-        column: df[column].map(normalize)
-        for column in df.columns
-    })
-    return int(normalized.duplicated().sum())
+def sanitize_text_columns(df, preferred=None):
+    result = df.copy()
+    # Sanitiza todos os campos textuais para não deixar HTML em descrições
+    # representadas com nomes de coluna diferentes entre fontes.
+    for col in result.select_dtypes(include=["object", "string"]).columns:
+        result[col] = result[col].map(clean_text)
+    return result
+
+# %% [markdown]
+# ## Campos obrigatórios e coordenadas
+# Para GeoJSON, coordinates segue [longitude, latitude]. Para Overpass, usa lat/lon.
+# Latitude/longitude devem ser numéricas, presentes e dentro dos limites geográficos.
+
+# %%
+def missing(value):
+    return pd.isna(value) or (isinstance(value, str) and not value.strip())
 
 def coordinates(df, source):
-    if df.empty:
-        return pd.Series(dtype="float64"), pd.Series(dtype="float64")
     if source == "mapa":
-        lat_col, lon_col = "location.latitude", "location.longitude"
-        lat = pd.to_numeric(df[lat_col], errors="coerce") if lat_col in df else pd.Series(float("nan"), index=df.index)
-        lon = pd.to_numeric(df[lon_col], errors="coerce") if lon_col in df else pd.Series(float("nan"), index=df.index)
-    elif source == "osm":
-        if "geometry.coordinates" in df:
-            # GeoJSON é [longitude, latitude].
-            lon = pd.to_numeric(df["geometry.coordinates"].map(lambda x: x[0] if isinstance(x, list) and len(x)>1 else None), errors="coerce")
-            lat = pd.to_numeric(df["geometry.coordinates"].map(lambda x: x[1] if isinstance(x, list) and len(x)>1 else None), errors="coerce")
-        else:
-            lat = pd.to_numeric(df["lat"], errors="coerce") if "lat" in df else pd.Series(float("nan"), index=df.index)
-            lon = pd.to_numeric(df["lon"], errors="coerce") if "lon" in df else pd.Series(float("nan"), index=df.index)
+        lat = pd.to_numeric(df.get("location.latitude", pd.Series(index=df.index, dtype=object)), errors="coerce")
+        lon = pd.to_numeric(df.get("location.longitude", pd.Series(index=df.index, dtype=object)), errors="coerce")
+    elif "geometry.coordinates" in df:
+        coords = df["geometry.coordinates"]
+        lon = pd.to_numeric(coords.map(lambda x: x[0] if isinstance(x, (list, tuple)) and len(x) >= 2 else None), errors="coerce")
+        lat = pd.to_numeric(coords.map(lambda x: x[1] if isinstance(x, (list, tuple)) and len(x) >= 2 else None), errors="coerce")
     else:
-        return (pd.Series(float("nan"), index=df.index), pd.Series(float("nan"), index=df.index))
+        lat = pd.to_numeric(df.get("lat", pd.Series(index=df.index, dtype=object)), errors="coerce")
+        lon = pd.to_numeric(df.get("lon", pd.Series(index=df.index, dtype=object)), errors="coerce")
     return lat, lon
 
-def profile(df, label, source, key_cols):
-    if df.empty:
-        return {"fonte": label, "registros": 0, "duplicados_exatos": 0, "duplicados_chave": 0,
-                "incompletos_nome": 0, "sem_localizacao": 0, "coordenadas_invalidas": 0}
-    # Duplicidade exata e por identificador de origem são métricas distintas.
-    key_cols = [c for c in key_cols if c in df.columns]
-    dup_key = int(df.duplicated(key_cols, keep="first").sum()) if key_cols else 0
-    name_col = first_column(df, ["name", "tags.name", "properties.name"])
-    lat, lon = coordinates(df, source)
-    has_both = lat.notna() & lon.notna()
-    valid = has_both & lat.between(-90, 90) & lon.between(-180, 180)
-    return {"fonte": label, "registros": len(df), "duplicados_exatos": exact_duplicate_count(df),
-            "duplicados_chave": dup_key,
-            "incompletos_nome": int(missing_mask(df[name_col]).sum()) if name_col else len(df),
-            "sem_localizacao": int((~has_both).sum()),
-            "coordenadas_invalidas": int((has_both & ~valid).sum())}
+def name_column(df, source):
+    candidates = ["name", "tags.name", "properties.name"] if source == "osm" else ["name", "properties.name"]
+    return next((c for c in candidates if c in df.columns), None)
 
-# OSM: IDs Overpass são únicos por tipo + id; GeoJSON não tem chave universal.
-osm_keys = ["type", "id"] if "type" in osm and "id" in osm else (["id"] if "id" in osm else [])
-summary = pd.DataFrame([
-    profile(spaces, "Mapa da Cultura — espaços", "mapa", ["id"]),
-    profile(osm, "OpenStreetMap — elementos", "osm", osm_keys),
-])
-display(summary)
+def valid_location_mask(df, source):
+    lat, lon = coordinates(df, source)
+    return lat.notna() & lon.notna() & lat.between(-90, 90) & lon.between(-180, 180)
+
+def filter_required(df, source):
+    df = df.copy()
+    name_col = name_column(df, source)
+    if name_col is None:
+        return df.iloc[0:0].copy(), len(df), len(df)
+    has_name = df[name_col].map(lambda x: not missing(x))
+    has_location = valid_location_mask(df, source)
+    kept = df.loc[has_name & has_location].copy()
+    return kept, int((~has_name).sum()), int((~has_location).sum())
 
 # %% [markdown]
-# ## Campos críticos e lacunas
-# Para OSM, acessibilidade/horário/custo são tags sob `tags.*` no formato Overpass;
-# GeoJSON pode usar `properties.*`. No Mapa, os campos relevantes são `acessibilidade`,
-# `acessibilidade_fisica`, `horario` e `preco`/preço de ocorrência.
+# ## Deduplicação
+# Regra determinística: remove duplicatas por identificador estável primeiro
+# (Mapa: id; OSM: type+id ou id), depois por nome normalizado + coordenadas
+# arredondadas a 6 casas. Eventos: id; se ausente, nome + data/horário + espaço.
+# Ocorrências são deduplicadas por id, ou por evento/espaço/data/horário.
 
 # %%
-def completeness_table(df, label, fields):
+def normalized_name(value):
+    return re.sub(r"\s+", " ", str(value).casefold()).strip()
+
+def dedupe_places(df, source):
+    if df.empty:
+        return df.copy(), 0
+    result = df.copy()
+    name_col = name_column(result, source)
+    lat, lon = coordinates(result, source)
+    result["_dedupe_name"] = result[name_col].map(normalized_name)
+    result["_dedupe_lat"] = lat.round(6)
+    result["_dedupe_lon"] = lon.round(6)
+    if source == "mapa" and "id" in result:
+        id_cols = ["id"]
+    elif source == "osm" and "type" in result and "id" in result:
+        id_cols = ["type", "id"]
+    elif "id" in result:
+        id_cols = ["id"]
+    else:
+        id_cols = []
+    # Primeiro por ID válido; registros sem ID preservam-se até a chave semântica.
+    with_id = result["id"].notna() if "id" in result else pd.Series(False, index=result.index)
+    identified = result.loc[with_id].drop_duplicates(id_cols, keep="first") if id_cols else result.iloc[0:0]
+    unidentified = result.loc[~with_id] if "id" in result else result
+    combined = pd.concat([identified, unidentified], axis=0).sort_index()
+    before = len(combined)
+    combined = combined.drop_duplicates(["_dedupe_name", "_dedupe_lat", "_dedupe_lon"], keep="first")
+    removed = len(df) - len(combined)
+    return combined.drop(columns=["_dedupe_name", "_dedupe_lat", "_dedupe_lon"]), removed
+
+def dedupe_by_columns(df, columns):
+    if df.empty:
+        return df.copy(), 0
+    keys = [c for c in columns if c in df.columns]
+    if not keys:
+        return df.copy(), 0
+    # IDs nulos não devem colapsar todos os registros num único grupo.
+    identified = df[df[keys].notna().all(axis=1)].drop_duplicates(keys, keep="first")
+    unidentified = df[~df.index.isin(identified.index)]
+    # Para os sem chave, só eliminar linhas exatamente iguais.
+    unidentified = unidentified.drop_duplicates(keep="first")
+    result = pd.concat([identified, unidentified]).sort_index()
+    return result, len(df) - len(result)
+
+def dedupe_events(df):
+    if df.empty:
+        return df.copy(), 0
+    if "id" in df:
+        with_id = df["id"].notna()
+        identified = df[with_id].drop_duplicates(["id"], keep="first")
+        unidentified = df[~with_id].copy()
+    else:
+        identified = df.iloc[0:0].copy()
+        unidentified = df.copy()
+    name = next((c for c in ["name"] if c in df), None)
+    semantic = [c for c in [name, "startsOn.date", "startsAt.date", "spaceId", "space.id"] if c]
+    if semantic:
+        unidentified = unidentified.drop_duplicates(semantic, keep="first")
+    else:
+        unidentified = unidentified.drop_duplicates(keep="first")
+    result = pd.concat([identified, unidentified]).sort_index()
+    return result, len(df) - len(result)
+
+# %% [markdown]
+# ## Aplicar limpeza e produzir validação antes/depois
+
+# %%
+spaces = sanitize_text_columns(spaces)
+events = sanitize_text_columns(events)
+occurrences = sanitize_text_columns(occurrences)
+osm = sanitize_text_columns(osm)
+
+clean_spaces_mapa, mapa_no_name, mapa_no_coords = filter_required(spaces, "mapa")
+clean_spaces_mapa, mapa_dups = dedupe_places(clean_spaces_mapa, "mapa")
+clean_osm, osm_no_name, osm_no_coords = filter_required(osm, "osm") if not osm.empty else (osm.copy(), 0, 0)
+clean_osm, osm_dups = dedupe_places(clean_osm, "osm")
+clean_events, events_dups = dedupe_events(events)
+clean_occurrences, occurrences_dups = dedupe_by_columns(occurrences, ["id"])
+
+# Eventos e ocorrências não têm necessariamente coordenadas próprias; são
+# deduplicados, mas não descartados pelo filtro geográfico aplicado a lugares.
+# Se eventos forem modelados como locais independentes, aplicar também a regra
+# de coordenadas após o mapeamento de suas coordenadas para o schema canônico.
+
+# %% [markdown]
+# ## Relatórios de volume, integridade e lacunas
+
+# %%
+def quality_row(label, before, after, no_name=0, no_coords=0, duplicates=0):
+    return {"dataset": label, "antes": len(before), "removidos_sem_nome": no_name,
+            "removidos_sem_coordenadas_validas": no_coords,
+            "removidos_duplicados": duplicates, "depois": len(after),
+            "integridade_nome_localizacao": "válida" if all_required_valid(after, label) else "inválida"}
+
+def all_required_valid(df, label):
+    if df.empty:
+        return True
+    source = "osm" if label.startswith("OSM") else "mapa"
+    col = name_column(df, source)
+    return bool(col and df[col].map(lambda x: not missing(x)).all() and valid_location_mask(df, source).all())
+
+summary = pd.DataFrame([
+    quality_row("Mapa — espaços", spaces, clean_spaces_mapa, mapa_no_name, mapa_no_coords, mapa_dups),
+    quality_row("OSM — locais", osm, clean_osm, osm_no_name, osm_no_coords, osm_dups),
+])
+event_summary = pd.DataFrame([
+    {"dataset": "Mapa — eventos", "antes": len(events), "removidos_duplicados": events_dups, "depois": len(clean_events)},
+    {"dataset": "Mapa — ocorrências", "antes": len(occurrences), "removidos_duplicados": occurrences_dups, "depois": len(clean_occurrences)},
+])
+
+def missing_count(df, candidates):
+    col = next((c for c in candidates if c in df.columns), None)
+    if df.empty:
+        return 0, 0, col
+    if col is None:
+        return len(df), len(df), None
+    return int(df[col].map(missing).sum()), len(df), col
+
+def gaps(df, label, field_candidates):
     rows = []
-    for semantic, candidates in fields.items():
-        col = first_column(df, candidates)
-        if df.empty:
-            n_missing = n_total = 0
-        elif col is None:
-            n_total, n_missing = len(df), len(df)
-        else:
-            n_total, n_missing = len(df), int(missing_mask(df[col]).sum())
-        rows.append({"fonte": label, "campo": semantic, "coluna_encontrada": col or "não encontrada",
-                     "ausentes": n_missing, "total": n_total,
-                     "%_ausentes": round(100*n_missing/n_total, 1) if n_total else None})
+    for field, candidates in field_candidates.items():
+        absent, total, col = missing_count(df, candidates)
+        rows.append({"dataset": label, "campo": field, "coluna": col or "não encontrada",
+                     "ausentes": absent, "total": total,
+                     "percentual_ausente": round(100 * absent / total, 1) if total else None})
     return rows
 
-map_fields = {
-    "nome": ["name"], "acessibilidade": ["acessibilidade", "acessibilidade_fisica"],
-    "horário": ["horario"], "custo/preço": ["preco"],
-    "latitude": ["location.latitude"], "longitude": ["location.longitude"],
-}
-osm_fields = {
-    "nome": ["tags.name", "properties.name", "name"],
-    "acessibilidade": ["tags.wheelchair", "properties.wheelchair", "tags.ramp", "properties.ramp"],
-    "horário": ["tags.opening_hours", "properties.opening_hours"],
-    "custo/preço": ["tags.fee", "properties.fee", "tags.charge", "properties.charge"],
-    "latitude": ["lat", "geometry.coordinates"], "longitude": ["lon", "geometry.coordinates"],
-}
-quality = pd.DataFrame(completeness_table(spaces, "Mapa da Cultura — espaços", map_fields)
-                       + completeness_table(osm, "OpenStreetMap — elementos", osm_fields))
-display(quality)
-
-# Cobertura separada para eventos e ocorrências Mapa da Cultura.
-event_quality = pd.DataFrame(
-    completeness_table(events, "Mapa — eventos", {"nome": ["name"], "preço do evento": ["preco"]})
-    + completeness_table(occurrences, "Mapa — ocorrências", {
-        "data inicial": ["startsOn.date"], "horário inicial": ["startsAt.date"],
-        "custo/preço": ["price"], "espaço associado": ["spaceId", "space"]})
+gap_report = pd.DataFrame(
+    gaps(clean_spaces_mapa, "Mapa — espaços limpos", {
+        "acessibilidade": ["acessibilidade", "acessibilidade_fisica"],
+        "horários": ["horario", "opening_hours"], "custos/preços": ["preco", "price"]})
+    + gaps(clean_osm, "OSM — locais limpos", {
+        "acessibilidade": ["tags.wheelchair", "properties.wheelchair", "tags.ramp", "properties.ramp"],
+        "horários": ["tags.opening_hours", "properties.opening_hours"],
+        "custos/preços": ["tags.fee", "properties.fee", "tags.charge", "properties.charge"]})
 )
-display(event_quality)
+
+# Verificação bloqueante: nenhum local limpo pode violar os critérios obrigatórios.
+assert all_required_valid(clean_spaces_mapa, "Mapa — espaços")
+assert all_required_valid(clean_osm, "OSM — locais")
+
+print("VALIDAÇÃO DA HIGIENIZAÇÃO")
+print(summary.to_string(index=False))
+print("\nDeduplicação de eventos e ocorrências")
+print(event_summary.to_string(index=False))
+print("\nLacunas remanescentes de acessibilidade, horário e custo")
+print(gap_report.to_string(index=False))
 
 # %% [markdown]
-# ## Diagnóstico automatizado e registros para inspeção
-# Duplicidade semântica (nomes/endereço parecidos) exige regras de normalização e
-# geoespaciais; esta etapa reporta duplicatas exatas e de ID, sem fundir registros.
+# ## Exportar dados higienizados e relatórios
+# Escreve novos arquivos; nunca sobrescreve as amostras brutas.
 
 # %%
-print("DIAGNÓSTICO INICIAL")
-for row in summary.to_dict("records"):
-    print(f"{row['fonte']}: {row['registros']} registros; {row['duplicados_exatos']} duplicados exatos; "
-          f"{row['duplicados_chave']} IDs duplicados; {row['incompletos_nome']} sem nome; "
-          f"{row['sem_localizacao']} sem coordenadas completas; {row['coordenadas_invalidas']} coordenadas fora dos limites.")
-print("\nLacunas principais: consulte as tabelas acima para acessibilidade, horário e custo.")
-
-# Mostra amostras de linhas sem coordenadas ou com coordenadas inválidas.
-def location_issues(df, source):
-    lat, lon = coordinates(df, source)
-    bad = lat.isna() | lon.isna() | ~lat.between(-90, 90) | ~lon.between(-180, 180)
-    preferred = [c for c in ["id", "name", "tags.name", "properties.name", "location.latitude", "location.longitude", "lat", "lon"] if c in df]
-    return df.loc[bad, preferred].head(20)
-
-display(Markdown("### Mapa da Cultura — amostra sem localização válida"))
-display(location_issues(spaces, "mapa"))
-display(Markdown("### OpenStreetMap — amostra sem localização válida"))
-display(location_issues(osm, "osm"))
-
-# %% [markdown]
-# ## Exportação do diagnóstico
-# Os CSVs permitem anexar métricas ao issue/PR sem alterar amostras brutas.
-
-# %%
-REPORT_DIR = ROOT / "t1/reports"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 REPORT_DIR.mkdir(parents=True, exist_ok=True)
-summary.to_csv(REPORT_DIR / "resumo_qualidade.csv", index=False)
-quality.to_csv(REPORT_DIR / "lacunas_campos_criticos.csv", index=False)
-event_quality.to_csv(REPORT_DIR / "lacunas_eventos_ocorrencias.csv", index=False)
-print(f"Relatórios gravados em {REPORT_DIR}")
+clean_spaces_mapa.to_json(OUTPUT_DIR / "mapa_espacos_limpos.json", orient="records", force_ascii=False, indent=2)
+clean_osm.to_json(OUTPUT_DIR / "osm_locais_limpos.json", orient="records", force_ascii=False, indent=2)
+clean_events.to_json(OUTPUT_DIR / "mapa_eventos_deduplicados.json", orient="records", force_ascii=False, indent=2)
+clean_occurrences.to_json(OUTPUT_DIR / "mapa_ocorrencias_deduplicadas.json", orient="records", force_ascii=False, indent=2)
+summary.to_csv(REPORT_DIR / "validacao_limpeza.csv", index=False)
+event_summary.to_csv(REPORT_DIR / "deduplicacao_eventos_ocorrencias.csv", index=False)
+gap_report.to_csv(REPORT_DIR / "lacunas_pos_limpeza.csv", index=False)
+print(f"\nDados processados: {OUTPUT_DIR}")
+print(f"Relatórios: {REPORT_DIR}")
