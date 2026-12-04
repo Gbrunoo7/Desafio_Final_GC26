@@ -1,0 +1,98 @@
+import io
+import json
+from urllib.parse import parse_qs
+from unittest.mock import patch
+
+from t2.collect_overpass import (
+    PORTO_ALEGRE_BBOX,
+    build_overpass_query,
+    collect_city,
+    fetch_overpass,
+)
+
+
+def mock_response(payload):
+    return io.BytesIO(json.dumps(payload).encode("utf-8"))
+
+
+def test_query_is_restricted_to_porto_alegre_bbox_and_target_tags():
+    query = build_overpass_query(bbox=PORTO_ALEGRE_BBOX)
+
+    assert "(-30.2576,-51.3,-29.905,-51.01)" in query
+    assert 'node["amenity"="restaurant"]' in query
+    assert 'node["amenity"="cafe"]' in query
+    assert 'node["amenity"="fast_food"]' in query
+    assert 'node["amenity"="food_court"]' in query
+    assert 'node["amenity"="bar"]' in query
+    assert 'node["amenity"="pub"]' in query
+    assert 'nwr["leisure"="park"]' in query
+
+
+def test_collect_city_preserves_raw_elements_and_metadata():
+    payload = {
+        "elements": [
+            {
+                "type": "node",
+                "id": 123,
+                "lat": -30.03,
+                "lon": -51.20,
+                "tags": {"amenity": "cafe", "name": "Café teste"},
+            }
+        ]
+    }
+
+    def fake_urlopen(request, timeout):
+        assert timeout == 30
+        form = parse_qs(request.data.decode("utf-8"))
+        assert "-30.2576,-51.3,-29.905,-51.01" in form["data"][0]
+        return mock_response(payload)
+
+    with patch("t2.collect_overpass.urlopen", side_effect=fake_urlopen):
+        result = collect_city()
+
+    assert result["elements"] == payload["elements"]
+    assert result["metadata"]["fonte"] == "openstreetmap"
+    assert result["metadata"]["bounding_box"] == list(PORTO_ALEGRE_BBOX)
+
+
+def test_fetch_overpass_retries_and_eventually_succeeds():
+    calls = []
+
+    def flaky_urlopen(request, timeout):
+        calls.append(request.full_url)
+        if len(calls) == 1:
+            raise TimeoutError("temporariamente indisponível")
+        return mock_response({"elements": []})
+
+    with patch("t2.collect_overpass.urlopen", side_effect=flaky_urlopen), patch(
+        "t2.collect_overpass.time.sleep", return_value=None
+    ):
+        result = fetch_overpass("[out:json];node(1);out;", max_retries=2)
+
+    assert result == {"elements": []}
+    assert len(calls) == 2
+
+
+def test_fetch_overpass_rejects_invalid_payload():
+    with patch("t2.collect_overpass.urlopen", return_value=mock_response({"nodes": []})):
+        try:
+            fetch_overpass("[out:json];node(1);out;", max_retries=1)
+        except RuntimeError as error:
+            assert "elements" in str(error)
+        else:
+            raise AssertionError("Era esperado RuntimeError")
+
+
+def test_collect_city_uses_nominatim_when_overpass_fails():
+    fallback_elements = [{"type": "node", "id": 999, "lat": -30.03, "lon": -51.20, "tags": {"amenity": "cafe"}}]
+
+    with patch("t2.collect_overpass.fetch_overpass", side_effect=RuntimeError("Overpass indisponível")), patch(
+        "t2.collect_overpass.fetch_nominatim_fallback",
+        return_value=(fallback_elements, "nominatim"),
+    ) as fallback:
+        result = collect_city()
+
+    assert result["elements"] == fallback_elements
+    assert result["metadata"]["fonte_coleta"] == "nominatim"
+    assert result["metadata"]["fallback_nominatim"] is True
+    fallback.assert_called_once()
