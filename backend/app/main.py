@@ -33,7 +33,7 @@ Backend do MVP **Itinerários Personalizados**: gera roteiros de lazer de até 5
 Porto Alegre a partir do pedido do usuário, da localização, da acessibilidade e da previsão
 do tempo.
 
-- Os lugares vêm do Supabase ou, sem ele configurado, de `data/lugares_exemplo.json`.
+- Os lugares vêm do Supabase ou, sem ele configurado, dos dados limpos pelo T1 (`t1/processed/lugares_padronizados.json`).
 - A IA só escolhe entre candidatos que passaram pelos filtros rígidos; sem IA, ou se a
   resposta dela for recusada, o roteiro é montado por regras.
 - Estimativas são honestas: preço desconhecido é `null` e o deslocamento só é calculado

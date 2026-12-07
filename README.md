@@ -137,11 +137,11 @@ uvicorn app.main:app --reload
 
 Documentação interativa: `http://127.0.0.1:8000/docs`
 
-Sem `SUPABASE_URL`, o backend usa [`data/lugares_exemplo.json`](data/lugares_exemplo.json); para usar os dados reais limpos pelo T1, defina `LOCAL_DATA_PATH=t1/processed/lugares_padronizados.json` (caminho relativo à raiz do repositório). A IA é o Google Gemini: com `AI_API_KEY` vazia (chave gratuita em [aistudio.google.com/apikey](https://aistudio.google.com/apikey)), o roteiro é montado por regras.
+Sem `SUPABASE_URL`, o backend usa os dados reais limpos pelo T1 ([`t1/processed/lugares_padronizados.json`](t1/processed/lugares_padronizados.json)). Para usar o arquivo pequeno de exemplo, defina `LOCAL_DATA_PATH=data/lugares_exemplo.json` (caminho relativo à raiz do repositório). A IA é o Google Gemini: com `AI_API_KEY` vazia (chave gratuita em [aistudio.google.com/apikey](https://aistudio.google.com/apikey)), o roteiro é montado por regras.
 
 ### Publicar no Render
 
-O arquivo [`render.yaml`](render.yaml) descreve o serviço (plano gratuito). No Render: **New → Blueprint**, escolha este repositório e preencha em *Environment* os segredos `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `AI_API_KEY`. Sem os segredos do Supabase, o serviço lê os dados reais em `t1/processed/lugares_padronizados.json` (`LOCAL_DATA_PATH`). O deploy é refeito a cada push na `main` que altere `backend/`, `prompts/`, `data/` ou esse arquivo. O plano gratuito hiberna após 15 min sem uso; a primeira requisição depois disso pode levar cerca de 50 s.
+O arquivo [`render.yaml`](render.yaml) descreve o serviço (plano gratuito). No Render: **New → Blueprint**, escolha este repositório e preencha em *Environment* os segredos `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `AI_API_KEY`. Sem os segredos do Supabase, o serviço lê os dados reais em `t1/processed/lugares_padronizados.json`. O deploy é refeito a cada push na `main` que altere `backend/`, `prompts/`, `data/` ou esse arquivo. O plano gratuito hiberna após 15 min sem uso; a primeira requisição depois disso pode levar cerca de 50 s.
 
 API publicada: **https://itinerarios-api-e7l1.onrender.com** (documentação interativa em [`/docs`](https://itinerarios-api-e7l1.onrender.com/docs)).
 
