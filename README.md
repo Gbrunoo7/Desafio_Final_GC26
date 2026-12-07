@@ -10,6 +10,9 @@
   <a href="https://github.com/Gbrunoo7/Desafio_Final_GC26/actions/workflows/pipeline-dados.yml">
     <img src="https://github.com/Gbrunoo7/Desafio_Final_GC26/actions/workflows/pipeline-dados.yml/badge.svg?branch=main" alt="Pipeline de dados">
   </a>
+  <a href="https://itinerarios-api-e7l1.onrender.com/docs">
+    <img src="https://img.shields.io/badge/API-Render-46E3B7?style=flat&logo=render&logoColor=white" alt="API no Render">
+  </a>
   <a href="https://gbrunoo7.github.io/Desafio_Final_GC26/">
     <img src="https://img.shields.io/badge/App_Web-Abrir_Demo-E84060?style=flat&logo=flutter&logoColor=white" alt="Abrir App Web">
   </a>
@@ -140,7 +143,9 @@ Sem `SUPABASE_URL`, o backend usa [`data/lugares_exemplo.json`](data/lugares_exe
 
 O arquivo [`render.yaml`](render.yaml) descreve o serviço (plano gratuito). No Render: **New → Blueprint**, escolha este repositório e preencha em *Environment* os segredos `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `AI_API_KEY`. Sem os segredos do Supabase, o serviço lê os dados reais em `t1/processed/lugares_padronizados.json` (`LOCAL_DATA_PATH`). O deploy é refeito a cada push na `main` que altere `backend/`, `prompts/`, `data/` ou esse arquivo. O plano gratuito hiberna após 15 min sem uso; a primeira requisição depois disso pode levar cerca de 50 s.
 
-No app, use a URL pública: `flutter run --dart-define=API_BASE_URL=https://<servico>.onrender.com`.
+API publicada: **https://itinerarios-api-e7l1.onrender.com** (documentação interativa em [`/docs`](https://itinerarios-api-e7l1.onrender.com/docs)).
+
+No app, use essa URL: `flutter run --dart-define=API_BASE_URL=https://itinerarios-api-e7l1.onrender.com`. O app web (GitHub Pages) e o APK já são compilados com ela pela variável `API_BASE_URL` do repositório (Settings → Secrets and variables → Actions → Variables); sem a variável, saem em modo simulado.
 
 ## Executar o aplicativo mobile (Flutter / Android via USB)
 
