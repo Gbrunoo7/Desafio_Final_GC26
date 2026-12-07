@@ -1,3 +1,4 @@
+import 'tactile_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -50,8 +51,19 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
   @override
   void didUpdateWidget(covariant ItineraryMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialSelectedIndex != oldWidget.initialSelectedIndex) {
-      _selectedIndex = _clampIndex(widget.initialSelectedIndex);
+    final selectionChanged =
+        widget.initialSelectedIndex != oldWidget.initialSelectedIndex;
+    final selectedPlaceChanged = _selectedIndex < oldWidget.stops.length &&
+        _selectedIndex < widget.stops.length &&
+        (oldWidget.stops[_selectedIndex].place.idOrigem !=
+                widget.stops[_selectedIndex].place.idOrigem ||
+            oldWidget.stops[_selectedIndex].place.latitude !=
+                widget.stops[_selectedIndex].place.latitude ||
+            oldWidget.stops[_selectedIndex].place.longitude !=
+                widget.stops[_selectedIndex].place.longitude);
+    if (selectionChanged || selectedPlaceChanged) {
+      _selectedIndex = _clampIndex(
+          selectionChanged ? widget.initialSelectedIndex : _selectedIndex);
       if (widget.stops.isNotEmpty) {
         final place = widget.stops[_selectedIndex].place;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -109,8 +121,8 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
     final visited = widget.visitedIds.contains(widget.stops[i].place.idOrigem);
     final isSelected = i == _selectedIndex;
     final markerColor = visited
-        ? const Color(0xFF1F7A3E)
-        : (isSelected ? AppTheme.primary : AppTheme.accent);
+        ? AppTheme.primary
+        : (isSelected ? AppTheme.accent : AppTheme.pink);
     return Marker(
       point: LatLng(
         widget.stops[i].place.latitude,
@@ -125,10 +137,10 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
           decoration: BoxDecoration(
             color: markerColor,
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 3),
-            boxShadow: const [
+            border: Border.all(color: AppTheme.paper, width: 3),
+            boxShadow: [
               BoxShadow(
-                color: Colors.black38,
+                color: AppTheme.primary.withValues(alpha: .24),
                 blurRadius: 6,
                 offset: Offset(0, 2),
               ),
@@ -136,16 +148,12 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
           ),
           alignment: Alignment.center,
           child: visited
-              ? const Icon(
-                  Icons.check_rounded,
-                  color: Colors.white,
-                  size: 19,
-                )
+              ? const Icon(Icons.check_rounded, color: AppTheme.paper, size: 19)
               : Text(
                   '${i + 1}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
+                  style: TextStyle(
+                    color: isSelected ? AppTheme.paper : AppTheme.primary,
+                    fontWeight: FontWeight.w700,
                     fontSize: 15,
                   ),
                 ),
@@ -156,8 +164,10 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
 
   @override
   Widget build(BuildContext context) {
-    final userLatLng =
-        LatLng(widget.userLocation.latitude, widget.userLocation.longitude);
+    final userLatLng = LatLng(
+      widget.userLocation.latitude,
+      widget.userLocation.longitude,
+    );
     final routePoints = <LatLng>[
       userLatLng,
       for (final stop in widget.stops)
@@ -207,12 +217,12 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                     message: 'Sua localização',
                     child: Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2563EB),
+                        color: AppTheme.sky,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
-                        boxShadow: const [
+                        border: Border.all(color: AppTheme.paper, width: 3),
+                        boxShadow: [
                           BoxShadow(
-                            color: Colors.black26,
+                            color: AppTheme.primary.withValues(alpha: .20),
                             blurRadius: 6,
                             offset: Offset(0, 2),
                           ),
@@ -220,7 +230,7 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                       ),
                       child: const Icon(
                         Icons.my_location,
-                        color: Colors.white,
+                        color: AppTheme.primary,
                         size: 18,
                       ),
                     ),
@@ -237,7 +247,7 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
           right: 12,
           child: FloatingActionButton.small(
             heroTag: 'center_user_map',
-            backgroundColor: Colors.white,
+            backgroundColor: AppTheme.paper,
             foregroundColor: AppTheme.primary,
             tooltip: 'Centralizar na localização',
             onPressed: () => _mapController.move(userLatLng, 14.5),
@@ -252,10 +262,10 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
             child: SafeArea(
               top: false,
               child: Card(
-                elevation: 6,
+                elevation: 1,
                 shadowColor: Colors.black26,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -272,14 +282,15 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                             separatorBuilder: (context, index) =>
                                 const SizedBox(width: 6),
                             itemBuilder: (context, index) {
-                              final isVisited = widget.visitedIds
-                                  .contains(widget.stops[index].place.idOrigem);
+                              final isVisited = widget.visitedIds.contains(
+                                widget.stops[index].place.idOrigem,
+                              );
                               return ChoiceChip(
                                 avatar: isVisited
                                     ? const Icon(
                                         Icons.check_circle,
                                         size: 15,
-                                        color: Color(0xFF1F7A3E),
+                                        color: AppTheme.primary,
                                       )
                                     : null,
                                 label: Text('Parada ${index + 1}'),
@@ -297,7 +308,8 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                           Expanded(
                             child: InkWell(
                               onTap: widget.onTapStopDetails != null
-                                  ? () => widget.onTapStopDetails!(_selectedIndex)
+                                  ? () =>
+                                      widget.onTapStopDetails!(_selectedIndex)
                                   : null,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,12 +324,14 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: selectedVisited
-                                              ? const Color(0xFF1F7A3E)
+                                              ? AppTheme.primary
                                                   .withValues(alpha: 0.12)
-                                              : AppTheme.primary
-                                                  .withValues(alpha: 0.12),
-                                          borderRadius:
-                                              BorderRadius.circular(999),
+                                              : AppTheme.primary.withValues(
+                                                  alpha: 0.12,
+                                                ),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
                                         ),
                                         child: Text(
                                           selectedVisited
@@ -327,7 +341,7 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
                                             color: selectedVisited
-                                                ? const Color(0xFF1F7A3E)
+                                                ? AppTheme.primary
                                                 : AppTheme.primary,
                                           ),
                                         ),
@@ -337,7 +351,7 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                                     '${_selectedIndex + 1}. ${selectedStop.place.nome}',
                                     style: const TextStyle(
                                       fontSize: 15.5,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w600,
                                       color: AppTheme.ink,
                                     ),
                                   ),
@@ -375,7 +389,7 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                                         : Icons.thumb_up_outlined,
                                     size: 20,
                                     color: selectedVote == PlaceVote.liked
-                                        ? const Color(0xFF1F7A3E)
+                                        ? AppTheme.primary
                                         : AppTheme.mutedInk,
                                   ),
                                 ),
@@ -395,7 +409,7 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                                         : Icons.thumb_down_outlined,
                                     size: 20,
                                     color: selectedVote == PlaceVote.rejected
-                                        ? const Color(0xFFC0392B)
+                                        ? AppTheme.accent
                                         : AppTheme.mutedInk,
                                   ),
                                 ),
@@ -404,7 +418,10 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           const Icon(
                             Icons.near_me_outlined,
@@ -427,8 +444,7 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                               color: AppTheme.ink,
                             ),
                           ),
-                          const Spacer(),
-                          OutlinedButton.icon(
+                          TactileOutlinedButton.icon(
                             onPressed: () => _openNavigation(false),
                             icon: const Icon(Icons.map_outlined, size: 15),
                             label: const Text('Maps'),
@@ -437,7 +453,7 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          FilledButton.tonalIcon(
+                          TactileButton.tonalIcon(
                             onPressed: () => _openNavigation(true),
                             icon: const Icon(Icons.navigation, size: 15),
                             label: const Text('Waze'),

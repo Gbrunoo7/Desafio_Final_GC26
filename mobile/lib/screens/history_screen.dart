@@ -1,3 +1,4 @@
+import '../widgets/tactile_button.dart';
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
@@ -209,7 +210,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: item.isCompleted
-                                        ? const Color(0xFF1F7A3E)
+                                        ? AppTheme.accent
                                             .withValues(alpha: 0.12)
                                         : AppTheme.primary
                                             .withValues(alpha: 0.10),
@@ -221,15 +222,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
                                       color: item.isCompleted
-                                          ? const Color(0xFF1F7A3E)
+                                          ? AppTheme.accent
                                           : AppTheme.primary,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            const Divider(height: 18, color: AppTheme.cardBorder),
-                            // Lista compacta das paradas com avaliação rápida Gostei / Não gostei
+                            const Divider(
+                                height: 18, color: AppTheme.cardBorder),
                             for (final stop in item.itinerary.stops)
                               Padding(
                                 padding:
@@ -243,7 +244,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                       size: 16,
                                       color: visitedSet
                                               .contains(stop.place.idOrigem)
-                                          ? const Color(0xFF1F7A3E)
+                                          ? AppTheme.accent
                                           : AppTheme.mutedInk,
                                     ),
                                     const SizedBox(width: 8),
@@ -285,7 +286,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                         size: 17,
                                         color: _voteFor(stop.place.idOrigem) ==
                                                 PlaceVote.liked
-                                            ? const Color(0xFF1F7A3E)
+                                            ? AppTheme.accent
                                             : AppTheme.mutedInk,
                                       ),
                                     ),
@@ -315,7 +316,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                         size: 17,
                                         color: _voteFor(stop.place.idOrigem) ==
                                                 PlaceVote.rejected
-                                            ? const Color(0xFFC0392B)
+                                            ? AppTheme.accent
                                             : AppTheme.mutedInk,
                                       ),
                                     ),
@@ -336,7 +337,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   ),
                                 ),
                                 const Spacer(),
-                                FilledButton.tonalIcon(
+                                TactileButton.tonalIcon(
                                   onPressed: () => _openItinerary(item),
                                   icon: const Icon(
                                     Icons.map_outlined,
@@ -362,4 +363,3 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 }
-

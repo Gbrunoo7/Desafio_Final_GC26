@@ -6,9 +6,11 @@ version: 0.1.0+1
 environment:
   sdk: ">=3.4.0 <4.0.0"
 
-# Dependências do MVP (uso de cada uma no README).
+# Dependências do MVP: adicionar com `flutter pub add` (ver README).
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   flutter_map: ^8.3.2
   geolocator: ^14.1.2
@@ -25,3 +27,19 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/art/mapa-passeio.png
+    - assets/art/mapa-passeio-vibrante.png
+    - assets/art/cultura.png
+    - assets/art/natureza.png
+    - assets/art/gratis.png
+    - assets/art/CREDITOS-OPENMOJI.txt
+  fonts:
+    - family: LilitaOne
+      fonts:
+        - asset: assets/fonts/LilitaOne-Regular.ttf
+    - family: Atkinson
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
+        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
+          weight: 700

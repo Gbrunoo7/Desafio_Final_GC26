@@ -3,238 +3,329 @@ import 'package:flutter/material.dart';
 import '../models/itinerary.dart';
 import '../services/location_service.dart';
 import '../theme/app_theme.dart';
+import 'editorial_widgets.dart';
 
 class SummaryBanner extends StatelessWidget {
   const SummaryBanner({
     super.key,
     required this.itinerary,
     this.startingLabel,
+    this.date,
   });
 
   final ItineraryResponse itinerary;
   final String? startingLabel;
+  final String? date;
 
   String _formatCost() {
-    final base = itinerary.estimatedCost == 0 && itinerary.costUnknownStops == 0
-        ? 'Gratuito'
-        : 'R\$ ${itinerary.estimatedCost.toStringAsFixed(0)}';
-    if (itinerary.costUnknownStops > 0) {
-      return '$base*';
+    if (itinerary.estimatedCost == 0) {
+      return itinerary.costUnknownStops > 0 ? 'A confirmar' : 'Gratuito';
     }
-    return base;
+    return 'R\$ ${itinerary.estimatedCost.toStringAsFixed(2).replaceAll('.', ',')}';
   }
 
-  String _formatDuration(int minutes) {
+  String _duration(int minutes) {
     final hours = minutes ~/ 60;
-    final mins = minutes % 60;
-    if (hours == 0) return '${mins}min';
-    if (mins == 0) return '${hours}h';
-    return '${hours}h ${mins}min';
+    final rest = minutes % 60;
+    if (hours == 0) return '$rest min';
+    return rest == 0 ? '$hours h' : '$hours h $rest min';
   }
 
-  void _showNotesSheet(BuildContext context) {
+  void _showNotes(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Colors.white,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Detalhes das estimativas',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.ink,
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (startingLabel != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  'Saída: $startingLabel${itinerary.transport != null ? ' • ${itinerary.transport!.label}' : ''}',
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.ink,
-                  ),
-                ),
-              ),
-            for (final note in itinerary.notes)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * .75,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 2),
-                      child: Icon(
-                        Icons.info_outline,
-                        size: 16,
-                        color: AppTheme.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
+                    const Expanded(
                       child: Text(
-                        note,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          height: 1.4,
-                          color: AppTheme.mutedInk,
+                        'Sobre as estimativas',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
+                    IconButton(
+                      tooltip: 'Fechar detalhes',
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      icon: const Icon(Icons.close),
+                    ),
                   ],
                 ),
-              ),
-          ],
+                const SizedBox(height: 12),
+                Text(
+                  '${_duration(itinerary.visitMinutes)} de visitas'
+                  '${itinerary.travelMinutes != null ? ' e ${_duration(itinerary.travelMinutes!)} de deslocamento.' : '. Tempo de deslocamento não informado.'}',
+                  style: const TextStyle(height: 1.5),
+                ),
+                if (itinerary.costUnknownStops > 0) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    '${itinerary.costUnknownStops} parada(s) sem preço informado. '
+                    'O custo exibido considera apenas os valores conhecidos.',
+                    style: const TextStyle(height: 1.5),
+                  ),
+                ],
+                for (final note in itinerary.notes) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    note,
+                    style: const TextStyle(
+                      height: 1.5,
+                      color: AppTheme.mutedInk,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
+  }
+
+  String? get _dateLabel {
+    final value = date == null ? null : DateTime.tryParse(date!);
+    if (value == null) return null;
+    const months = [
+      'JAN',
+      'FEV',
+      'MAR',
+      'ABR',
+      'MAI',
+      'JUN',
+      'JUL',
+      'AGO',
+      'SET',
+      'OUT',
+      'NOV',
+      'DEZ',
+    ];
+    return '${value.day.toString().padLeft(2, '0')} ${months[value.month - 1]} ${value.year}';
   }
 
   @override
   Widget build(BuildContext context) {
     final weather = itinerary.weather;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 14, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Linha 1: 3 métricas essenciais
-            Row(
+    final metrics = <(String, String)>[
+      (
+        'Duração${itinerary.travelMinutes == null ? ' das visitas' : ' estimada'}',
+        _duration(itinerary.estimatedMinutes),
+      ),
+      ('Percurso', LocationService.formatDistance(itinerary.totalDistanceKm)),
+      (
+        itinerary.costUnknownStops > 0 ? 'Custo parcial' : 'Custo estimado',
+        _formatCost(),
+      ),
+    ];
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppTheme.paper,
+        border: Border.all(color: AppTheme.primary, width: 1.5),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x33191919), blurRadius: 12, offset: Offset(3, 7)),
+          BoxShadow(
+              color: AppTheme.primary, blurRadius: 0, offset: Offset(4, 5)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            color: AppTheme.primary,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 10,
+              runSpacing: 6,
               children: [
-                Expanded(
-                  child: _Metric(
-                    label: itinerary.costUnknownStops > 0
-                        ? 'Custo (*parcial)'
-                        : 'Custo',
-                    value: _formatCost(),
-                  ),
-                ),
-                _Divider(),
-                Expanded(
-                  child: _Metric(
-                    label: itinerary.travelMinutes != null ? 'Tempo' : 'Visitas',
-                    value: _formatDuration(itinerary.estimatedMinutes),
-                  ),
-                ),
-                _Divider(),
-                Expanded(
-                  child: _Metric(
-                    label: 'Percurso',
-                    value: LocationService.formatDistance(
-                      itinerary.totalDistanceKm,
-                    ),
-                  ),
-                ),
+                const PrintLabel('Resumo do passeio', color: AppTheme.paper),
+                if (_dateLabel != null)
+                  PrintLabel(_dateLabel!, color: AppTheme.paper),
               ],
             ),
-            const Divider(height: 18, color: AppTheme.cardBorder),
-            // Linha 2: Clima resumido + ícone discreto para avisos (notes)
-            Row(
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Um dia bem\naproveitado.', style: AppTheme.display(34)),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    PaperStamp(
+                      '${itinerary.stops.length} PARADAS',
+                      angle: 0,
+                    ),
+                    if (itinerary.transport != null)
+                      PaperStamp(
+                        itinerary.transport!.label,
+                        color: AppTheme.sky,
+                        angle: 0,
+                      ),
+                  ],
+                ),
+                if (startingLabel != null &&
+                    startingLabel!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  const PrintLabel('Ponto de partida'),
+                  const SizedBox(height: 6),
+                  Text(
+                    startingLabel!,
+                    style: const TextStyle(
+                      height: 1.4,
+                      fontSize: 14,
+                      color: AppTheme.ink,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const Perforation(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final stacked = constraints.maxWidth < 340 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 20;
+                if (stacked) {
+                  return Column(
+                    children: [
+                      for (final metric in metrics)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 7),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  metric.$1,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    height: 1.8,
+                                    color: AppTheme.mutedInk,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  metric.$2,
+                                  textAlign: TextAlign.right,
+                                  style: const TextStyle(
+                                      fontFamily: 'Atkinson',
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.2,
+                                      color: AppTheme.primary),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final metric in metrics)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                metric.$1,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: AppTheme.mutedInk,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(metric.$2,
+                                  style: const TextStyle(
+                                      fontFamily: 'Atkinson',
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.2,
+                                      color: AppTheme.primary)),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+          if (itinerary.costUnknownStops > 0)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+              child: Text(
+                'Há preços a confirmar.',
+                style: TextStyle(fontSize: 14, color: AppTheme.mutedInk),
+              ),
+            ),
+          const Perforation(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  weather.available
-                      ? (weather.isRainy ? Icons.umbrella : Icons.wb_sunny_outlined)
-                      : Icons.cloud_off_outlined,
-                  size: 16,
+                  !weather.available
+                      ? Icons.cloud_off_outlined
+                      : weather.isRainy
+                          ? Icons.umbrella_outlined
+                          : Icons.wb_sunny_outlined,
+                  size: 20,
                   color: AppTheme.primary,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     weather.summaryLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.mutedInk,
-                    ),
+                    style: const TextStyle(fontSize: 14, height: 1.5),
                   ),
                 ),
-                if (itinerary.notes.isNotEmpty)
-                  IconButton(
-                    tooltip: 'Ver avisos das estimativas',
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
-                    padding: EdgeInsets.zero,
-                    onPressed: () => _showNotesSheet(context),
-                    icon: const Icon(
-                      Icons.info_outline_rounded,
-                      size: 18,
-                      color: AppTheme.mutedInk,
-                    ),
-                  ),
               ],
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => _showNotes(context),
+                child: const Text('Ver detalhes das estimativas'),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          const CheckerStrip(height: 12),
+        ],
       ),
-    );
-  }
-}
-
-class _Divider extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 26,
-      margin: const EdgeInsets.symmetric(horizontal: 10),
-      color: AppTheme.cardBorder,
-    );
-  }
-}
-
-class _Metric extends StatelessWidget {
-  const _Metric({
-    required this.label,
-    required this.value,
-  });
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: AppTheme.mutedInk,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: AppTheme.ink,
-            fontSize: 15.5,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
     );
   }
 }

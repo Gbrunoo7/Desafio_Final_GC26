@@ -1,3 +1,4 @@
+import '../widgets/tactile_button.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import '../widgets/itinerary_map_view.dart';
 import '../widgets/stop_card.dart';
 import '../widgets/stop_details_sheet.dart';
 import '../widgets/summary_banner.dart';
+import '../widgets/editorial_widgets.dart';
 import '../widgets/top_notification.dart';
 
 enum _ItineraryViewMode { map, summary }
@@ -66,14 +68,14 @@ class _ItineraryScreenState extends State<ItineraryScreen>
 
   int? _replacingIndex;
 
-  // Lugares já trocados nesta sessão: não voltam em trocas seguintes (evita alternar
-  // entre dois lugares), mas não são salvos como "Não gostei".
+  // Lugares já trocados nesta sessão: não voltam em trocas seguintes (evita
+  // alternar entre dois lugares), mas não são salvos como "Não gostei".
   final Set<String> _replacedIds = {};
   bool _recalculatingTransport = false;
 
-  // Abre primeiro no Mapa, já focado na próxima parada pendente.
   _ItineraryViewMode _viewMode = _ItineraryViewMode.map;
   int _selectedMapIndex = 0;
+  final _summaryScroll = ScrollController();
 
   @override
   void initState() {
@@ -95,12 +97,12 @@ class _ItineraryScreenState extends State<ItineraryScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _positionSub?.cancel();
+    _summaryScroll.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Quando o usuário volta do Google Maps / Waze, verifica automaticamente a posição atual.
     if (state == AppLifecycleState.resumed) {
       _checkCurrentGpsOnce();
     }
@@ -123,9 +125,9 @@ class _ItineraryScreenState extends State<ItineraryScreen>
 
   void _startProximityTracking() {
     _positionSub = _locationService.watchPosition().listen(
-      _handleLiveLocation,
-      onError: (_) {},
-    );
+          _handleLiveLocation,
+          onError: (_) {},
+        );
   }
 
   Future<void> _checkCurrentGpsOnce() async {
@@ -215,6 +217,10 @@ class _ItineraryScreenState extends State<ItineraryScreen>
     setState(() {
       _likedIds = feedback.liked;
       _rejectedIds = feedback.rejected;
+      _currentRequest = _currentRequest.copyWith(
+        feedbackAprovados: _likedIds.toList(),
+        feedbackRejeitados: _rejectedIds.toList(),
+      );
     });
   }
 
@@ -237,24 +243,23 @@ class _ItineraryScreenState extends State<ItineraryScreen>
   }
 
   Future<void> _recalculateWithTransport(TransportMode mode) async {
-    if (_recalculatingTransport) return;
+    if (_recalculatingTransport || _replacingIndex != null) return;
     setState(() => _recalculatingTransport = true);
 
     try {
       final updatedRequest = _currentRequest.copyWith(transport: mode);
-      final updatedItinerary =
-          await widget.apiService.createItinerary(updatedRequest);
+      final updatedItinerary = await widget.apiService.createItinerary(
+        updatedRequest,
+      );
       if (!mounted) return;
       setState(() {
         _currentRequest = updatedRequest;
         _itinerary = updatedItinerary;
+        _replacedIds.clear();
       });
       await _persistProgress();
       if (!mounted) return;
-      showTopNotification(
-        context,
-        'Roteiro recalculado para ${mode.label}.',
-      );
+      showTopNotification(context, 'Roteiro recalculado para ${mode.label}.');
     } on ApiException catch (error) {
       if (!mounted) return;
       showTopNotification(context, error.message);
@@ -272,7 +277,18 @@ class _ItineraryScreenState extends State<ItineraryScreen>
   }
 
   Future<void> _handleVote(int index, String placeId, PlaceVote vote) async {
-    final updated = await widget.feedbackService.setVote(placeId, vote);
+    late final ({Set<String> liked, Set<String> rejected}) updated;
+    try {
+      updated = await widget.feedbackService.setVote(placeId, vote);
+    } catch (_) {
+      if (mounted) {
+        showTopNotification(
+          context,
+          'Não foi possível salvar. Tente avaliar novamente.',
+        );
+      }
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _likedIds = updated.liked;
@@ -294,21 +310,22 @@ class _ItineraryScreenState extends State<ItineraryScreen>
       context,
       message,
       actionLabel: vote == PlaceVote.rejected ? 'Trocar agora' : null,
-      onAction: vote == PlaceVote.rejected
-          ? () => _handleReplaceStop(index)
-          : null,
+      onAction:
+          vote == PlaceVote.rejected ? () => _handleReplaceStop(index) : null,
     );
   }
 
   Future<void> _handleReplaceStop(int index) async {
-    if (_replacingIndex != null) return;
-    setState(() => _replacingIndex = index);
-
+    if (_replacingIndex != null || _recalculatingTransport) return;
+    final previous = _itinerary;
+    final previousVisited = Set<String>.of(_visitedIds);
+    final previousReplacedIds = Set<String>.of(_replacedIds);
     final replaced = _itinerary.stops[index];
     final replacedIds = {
       replaced.place.idOrigem,
       for (final place in replaced.sameVenue) place.idOrigem,
     };
+    setState(() => _replacingIndex = index);
 
     try {
       final response = await widget.apiService.replaceStop(
@@ -328,22 +345,47 @@ class _ItineraryScreenState extends State<ItineraryScreen>
       setState(() {
         _itinerary = nextItinerary;
         _replacedIds.addAll(replacedIds);
+        _visitedIds.remove(previous.stops[index].place.idOrigem);
       });
       await _persistProgress();
       if (!mounted) return;
       showTopNotification(
         context,
         'Parada ${index + 1} trocada para $newPlaceName.',
+        actionLabel: 'Desfazer',
+        duration: const Duration(seconds: 8),
+        onAction: () async {
+          if (!mounted ||
+              _replacingIndex != null ||
+              _recalculatingTransport ||
+              !identical(_itinerary, nextItinerary)) {
+            return;
+          }
+          setState(() {
+            _itinerary = previous;
+            _replacedIds
+              ..clear()
+              ..addAll(previousReplacedIds);
+            final currentIds =
+                previous.stops.map((s) => s.place.idOrigem).toSet();
+            _visitedIds =
+                {...previousVisited, ..._visitedIds}.intersection(currentIds);
+          });
+          await _persistProgress();
+          if (mounted) {
+            showTopNotification(
+              context,
+              'Troca desfeita. Parada anterior restaurada.',
+            );
+          }
+        },
       );
     } on ApiException catch (error) {
       if (!mounted) return;
       showTopNotification(context, error.message);
     } catch (_) {
       if (!mounted) return;
-      showTopNotification(
-        context,
-        'Erro inesperado ao trocar a parada.',
-      );
+      showTopNotification(context, 'Erro inesperado ao trocar a parada.');
     } finally {
       if (mounted) {
         setState(() => _replacingIndex = null);
@@ -388,12 +430,12 @@ class _ItineraryScreenState extends State<ItineraryScreen>
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 15.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: AppTheme.ink,
                 ),
               ),
               const SizedBox(height: 12),
-              FilledButton.icon(
+              TactileButton.icon(
                 onPressed: () {
                   Navigator.of(ctx).pop();
                   _openNavigation(place, waze: false);
@@ -402,7 +444,7 @@ class _ItineraryScreenState extends State<ItineraryScreen>
                 label: const Text('Abrir no Google Maps'),
               ),
               const SizedBox(height: 8),
-              OutlinedButton.icon(
+              TactileOutlinedButton.icon(
                 onPressed: () {
                   Navigator.of(ctx).pop();
                   _openNavigation(place, waze: true);
@@ -449,6 +491,92 @@ class _ItineraryScreenState extends State<ItineraryScreen>
     });
   }
 
+  Widget _buildMap(int? nextIdx) => ItineraryMapView(
+        userLocation: _liveLocation,
+        stops: _itinerary.stops,
+        initialSelectedIndex: _selectedMapIndex,
+        visitedIds: _visitedIds,
+        nextStopIndex: nextIdx,
+        voteFor: _voteFor,
+        onVote: _handleVote,
+        onTapStopDetails: _openDetailsSheet,
+      );
+
+  Widget _buildSummary(int? nextIdx) => ListView(
+        key: const PageStorageKey('itinerary-summary'),
+        controller: _summaryScroll,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          SummaryBanner(
+            itinerary: _itinerary,
+            startingLabel: widget.startingLabel,
+            date: _currentRequest.date,
+          ),
+          if (_hasLongWalkingRoute) ...[
+            const SizedBox(height: 16),
+            _LongWalkAlertCard(
+              totalDistanceKm: _itinerary.totalDistanceKm,
+              travelMinutes: _itinerary.travelMinutes,
+              loading: _recalculatingTransport,
+              onSelectTransport: _recalculateWithTransport,
+            ),
+          ],
+          const SizedBox(height: 28),
+          const PrintLabel('Um lugar depois do outro'),
+          const SizedBox(height: 8),
+          Text('No seu caminho', style: AppTheme.display(32)),
+          const SizedBox(height: 6),
+          Text(
+            '${_itinerary.stops.length} lugares na ordem do passeio',
+            style: const TextStyle(fontSize: 13, color: AppTheme.mutedInk),
+          ),
+          const SizedBox(height: 14),
+          if (_itinerary.stops.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Text(
+                'Nenhuma parada neste roteiro. Volte e ajuste suas preferências.',
+              ),
+            )
+          else
+            Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (var i = 0; i < _itinerary.stops.length; i++)
+                    StopCard(
+                      key: ValueKey('stop-$i'),
+                      index: i,
+                      isLast: i == _itinerary.stops.length - 1,
+                      stop: _itinerary.stops[i],
+                      distanceFromUserKm: LocationService.distanceKm(
+                        _liveLocation.latitude,
+                        _liveLocation.longitude,
+                        _itinerary.stops[i].place.latitude,
+                        _itinerary.stops[i].place.longitude,
+                      ),
+                      transport: _currentRequest.transport,
+                      vote: _voteFor(_itinerary.stops[i].place.idOrigem),
+                      isVisited: _visitedIds.contains(
+                        _itinerary.stops[i].place.idOrigem,
+                      ),
+                      isNextStop: nextIdx == i,
+                      isReplacing: _replacingIndex == i,
+                      onTapDetails: () => _openDetailsSheet(i),
+                      onReplace: () => _handleReplaceStop(i),
+                      onVote: (vote) => _handleVote(
+                          i, _itinerary.stops[i].place.idOrigem, vote),
+                      onNavigate: () =>
+                          _showNavigationChooser(_itinerary.stops[i].place),
+                      onViewOnMap: () => _focusStopOnMap(i),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     final total = _itinerary.stops.length;
@@ -465,11 +593,34 @@ class _ItineraryScreenState extends State<ItineraryScreen>
               Navigator.of(context).popUntil((route) => route.isFirst),
           icon: const Icon(Icons.close_rounded, size: 26),
         ),
-        title: Text('Roteiro • $total paradas'),
+        title: const Text('Seu roteiro'),
+        actions: [
+          Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: TactileButton.icon(
+                key: const ValueKey('open-summary'),
+                onPressed: () {
+                  setState(() => _viewMode = _ItineraryViewMode.summary);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (_summaryScroll.hasClients) {
+                      _summaryScroll.animateTo(
+                        0,
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 220),
+                        curve: Curves.easeOut,
+                      );
+                    }
+                  });
+                },
+                icon: const Icon(Icons.view_agenda_outlined, size: 18),
+                label: const Text('Ver resumo'),
+              )),
+        ],
       ),
-      body: Column(
+      body: CityGrid(
+          child: Column(
         children: [
-          // Barra discreta de acompanhamento automático do progresso
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
             child: Column(
@@ -483,7 +634,7 @@ class _ItineraryScreenState extends State<ItineraryScreen>
                           : Icons.my_location_rounded,
                       size: 15,
                       color: nextIdx == null
-                          ? const Color(0xFF1F7A3E)
+                          ? AppTheme.accent
                           : AppTheme.primary,
                     ),
                     const SizedBox(width: 6),
@@ -523,19 +674,24 @@ class _ItineraryScreenState extends State<ItineraryScreen>
                     minHeight: 4,
                     backgroundColor: AppTheme.cardBorder,
                     color: nextIdx == null
-                        ? const Color(0xFF1F7A3E)
+                        ? AppTheme.accent
                         : AppTheme.primary,
                   ),
                 ),
               ],
             ),
           ),
-          // Alternância Mapa (1ª aba) | Resumo (2ª aba)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
             child: SizedBox(
               width: double.infinity,
               child: SegmentedButton<_ItineraryViewMode>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  selectedBackgroundColor: AppTheme.primary,
+                  selectedForegroundColor: Colors.white,
+                  side: const BorderSide(color: AppTheme.cardBorder),
+                ),
                 segments: const [
                   ButtonSegment<_ItineraryViewMode>(
                     value: _ItineraryViewMode.map,
@@ -557,66 +713,11 @@ class _ItineraryScreenState extends State<ItineraryScreen>
           ),
           Expanded(
             child: _viewMode == _ItineraryViewMode.map
-                ? ItineraryMapView(
-                    userLocation: _liveLocation,
-                    stops: _itinerary.stops,
-                    initialSelectedIndex: _selectedMapIndex,
-                    visitedIds: _visitedIds,
-                    nextStopIndex: nextIdx,
-                    voteFor: _voteFor,
-                    onVote: _handleVote,
-                    onTapStopDetails: _openDetailsSheet,
-                  )
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-                    children: [
-                      SummaryBanner(
-                        itinerary: _itinerary,
-                        startingLabel: widget.startingLabel,
-                      ),
-                      if (_hasLongWalkingRoute) ...[
-                        const SizedBox(height: 12),
-                        _LongWalkAlertCard(
-                          totalDistanceKm: _itinerary.totalDistanceKm,
-                          travelMinutes: _itinerary.travelMinutes,
-                          loading: _recalculatingTransport,
-                          onSelectTransport: _recalculateWithTransport,
-                        ),
-                      ],
-                      const SizedBox(height: 14),
-                      for (var i = 0; i < _itinerary.stops.length; i++)
-                        StopCard(
-                          index: i,
-                          isLast: i == _itinerary.stops.length - 1,
-                          stop: _itinerary.stops[i],
-                          distanceFromUserKm: LocationService.distanceKm(
-                            _liveLocation.latitude,
-                            _liveLocation.longitude,
-                            _itinerary.stops[i].place.latitude,
-                            _itinerary.stops[i].place.longitude,
-                          ),
-                          transport: _currentRequest.transport,
-                          vote: _voteFor(_itinerary.stops[i].place.idOrigem),
-                          isVisited: _visitedIds
-                              .contains(_itinerary.stops[i].place.idOrigem),
-                          isNextStop: nextIdx == i,
-                          isReplacing: _replacingIndex == i,
-                          onTapDetails: () => _openDetailsSheet(i),
-                          onReplace: () => _handleReplaceStop(i),
-                          onVote: (vote) => _handleVote(
-                            i,
-                            _itinerary.stops[i].place.idOrigem,
-                            vote,
-                          ),
-                          onNavigate: () =>
-                              _showNavigationChooser(_itinerary.stops[i].place),
-                          onViewOnMap: () => _focusStopOnMap(i),
-                        ),
-                    ],
-                  ),
+                ? _buildMap(nextIdx)
+                : _buildSummary(nextIdx),
           ),
         ],
-      ),
+      )),
     );
   }
 }
@@ -639,9 +740,9 @@ class _LongWalkAlertCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF8E8),
+        color: AppTheme.paper,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF3CF7A)),
+        border: Border.all(color: AppTheme.primary.withValues(alpha: .22)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -658,7 +759,7 @@ class _LongWalkAlertCard extends StatelessWidget {
                 child: Text(
                   'Trajeto longo para ir a pé',
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     fontSize: 13.5,
                     color: Colors.amber.shade900,
                   ),
@@ -682,7 +783,7 @@ class _LongWalkAlertCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 6,
             children: [
-              FilledButton.tonalIcon(
+              TactileButton.tonalIcon(
                 onPressed: loading
                     ? null
                     : () => onSelectTransport(TransportMode.transportePublico),
@@ -692,9 +793,10 @@ class _LongWalkAlertCard extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                 ),
               ),
-              FilledButton.tonalIcon(
-                onPressed:
-                    loading ? null : () => onSelectTransport(TransportMode.carro),
+              TactileButton.tonalIcon(
+                onPressed: loading
+                    ? null
+                    : () => onSelectTransport(TransportMode.carro),
                 icon: const Icon(Icons.directions_car, size: 16),
                 label: const Text('Carro'),
                 style: FilledButton.styleFrom(

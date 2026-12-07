@@ -110,11 +110,11 @@ class HttpItineraryApiService implements ItineraryApiService {
       );
     } on http.ClientException {
       throw ApiException(
-        'Não foi possível conectar em $baseUrl. Verifique a rede ou ative o modo simulado.',
+        'Falha na comunicação com $baseUrl. Verifique a conexão.',
       );
     } catch (_) {
       throw ApiException(
-        'Não foi possível conectar em $baseUrl. Verifique a rede ou ative o modo simulado.',
+        'Não foi possível conectar em $baseUrl. Verifique a conexão ou ative o modo simulado.',
       );
     }
   }

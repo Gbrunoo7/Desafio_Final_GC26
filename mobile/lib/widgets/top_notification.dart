@@ -6,8 +6,6 @@ import '../theme/app_theme.dart';
 
 OverlayEntry? _activeNotificationEntry;
 
-/// Exibe uma notificação simples no topo da tela (estilo iPhone),
-/// deslizando de cima para baixo e podendo ser dispensada deslizando para cima.
 void showTopNotification(
   BuildContext context,
   String message, {
@@ -88,7 +86,8 @@ class _TopNotificationWidgetState extends State<_TopNotificationWidget>
       begin: const Offset(0, -1.25),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-    _fadeAnimation = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
+    _fadeAnimation =
+        CurvedAnimation(parent: _controller, curve: Curves.easeOut);
 
     _controller.forward();
     _timer = Timer(widget.duration, _dismiss);
@@ -202,4 +201,3 @@ class _TopNotificationWidgetState extends State<_TopNotificationWidget>
     );
   }
 }
-

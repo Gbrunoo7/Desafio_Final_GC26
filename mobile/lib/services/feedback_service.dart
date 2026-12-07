@@ -105,50 +105,77 @@ class FeedbackService {
   static const _historyKey = 'saved_itineraries_history_v1';
   static const int _maxHistoryItems = 15;
 
-  Future<Set<String>> getLikedIds() async {
-    final prefs = await SharedPreferences.getInstance();
-    return (prefs.getStringList(_likedKey) ?? const []).toSet();
-  }
+  static const _votesKey = 'place_votes_v2';
+  static Future<void> _voteQueue = Future.value();
 
-  Future<Set<String>> getRejectedIds() async {
-    final prefs = await SharedPreferences.getInstance();
-    return (prefs.getStringList(_rejectedKey) ?? const []).toSet();
-  }
+  Future<Set<String>> getLikedIds() async => (await loadFeedback()).liked;
+  Future<Set<String>> getRejectedIds() async => (await loadFeedback()).rejected;
 
   Future<({Set<String> liked, Set<String> rejected})> loadFeedback() async {
     final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_votesKey);
+    if (raw != null) {
+      try {
+        final data = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+        return (
+          liked: data.entries
+              .where((e) => e.value == 'liked')
+              .map((e) => e.key)
+              .toSet(),
+          rejected: data.entries
+              .where((e) => e.value == 'rejected')
+              .map((e) => e.key)
+              .toSet(),
+        );
+      } catch (_) {
+      }
+    }
+    final rejected = (prefs.getStringList(_rejectedKey) ?? const []).toSet();
     return (
-      liked: (prefs.getStringList(_likedKey) ?? const []).toSet(),
-      rejected: (prefs.getStringList(_rejectedKey) ?? const []).toSet(),
+      liked: (prefs.getStringList(_likedKey) ?? const [])
+          .toSet()
+          .difference(rejected),
+      rejected: rejected,
     );
   }
 
   Future<({Set<String> liked, Set<String> rejected})> setVote(
     String placeId,
     PlaceVote vote,
-  ) async {
-    final prefs = await SharedPreferences.getInstance();
-    final liked = (prefs.getStringList(_likedKey) ?? const []).toSet();
-    final rejected = (prefs.getStringList(_rejectedKey) ?? const []).toSet();
-
-    liked.remove(placeId);
-    rejected.remove(placeId);
-
-    if (vote == PlaceVote.liked) {
-      liked.add(placeId);
-    } else if (vote == PlaceVote.rejected) {
-      rejected.add(placeId);
-    }
-
-    await prefs.setStringList(_likedKey, liked.toList());
-    await prefs.setStringList(_rejectedKey, rejected.toList());
-    return (liked: liked, rejected: rejected);
+  ) {
+    final result = _voteQueue.then((_) async {
+      final current = await loadFeedback();
+      final liked = current.liked..remove(placeId);
+      final rejected = current.rejected..remove(placeId);
+      if (vote == PlaceVote.liked) liked.add(placeId);
+      if (vote == PlaceVote.rejected) rejected.add(placeId);
+      final prefs = await SharedPreferences.getInstance();
+      final ok = await prefs.setString(
+          _votesKey,
+          jsonEncode({
+            for (final id in liked) id: 'liked',
+            for (final id in rejected) id: 'rejected',
+          }));
+      if (!ok) throw StateError('Não foi possível salvar a avaliação.');
+      return (liked: liked, rejected: rejected);
+    });
+    _voteQueue =
+        result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return result;
   }
 
-  Future<void> clearFeedback() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_likedKey);
-    await prefs.remove(_rejectedKey);
+  Future<void> clearFeedback() {
+    final result = _voteQueue.then((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      if (!await prefs.setString(_votesKey, '{}')) {
+        throw StateError('Não foi possível limpar as avaliações.');
+      }
+      await prefs.remove(_likedKey);
+      await prefs.remove(_rejectedKey);
+    });
+    _voteQueue =
+        result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return result;
   }
 
   Future<String> getApiBaseUrl() async {
@@ -191,7 +218,6 @@ class FeedbackService {
         }
       }
 
-      // Migração suave do formato anterior (último roteiro único), sem recursão.
       final legacyRaw = prefs.getString(_legacyLastItineraryKey);
       if (legacyRaw != null && legacyRaw.isNotEmpty) {
         await prefs.remove(_legacyLastItineraryKey);
@@ -228,7 +254,6 @@ class FeedbackService {
         jsonEncode(trimmed.map((e) => e.toJson()).toList()),
       );
     } catch (_) {
-      // Persistência opcional; nunca deve interromper o fluxo principal.
     }
   }
 
@@ -242,7 +267,6 @@ class FeedbackService {
         jsonEncode(filtered.map((e) => e.toJson()).toList()),
       );
     } catch (_) {
-      // Ignora erro de escrita local.
     }
   }
 
