@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -18,6 +18,45 @@ DEFAULT_STATE = "RS"
 DEFAULT_PAGE_SIZE = 100
 SPACE_ID_BATCH_SIZE = 50
 REQUEST_TIMEOUT_SECONDS = 30
+CITY_TIMEZONE = timezone(timedelta(hours=-3))
+
+
+def _api_date(value: Any) -> date | None:
+    if isinstance(value, dict):
+        value = value.get("date")
+    if not isinstance(value, str):
+        return None
+
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
+    except ValueError:
+        try:
+            return date.fromisoformat(value[:10])
+        except ValueError:
+            return None
+
+
+def _is_current_or_future_occurrence(
+    occurrence: dict[str, Any],
+    reference_date: date,
+) -> bool:
+    starts_on = _api_date(occurrence.get("startsOn")) or _api_date(
+        occurrence.get("startsAt")
+    )
+    if starts_on is None:
+        return False
+    if starts_on >= reference_date:
+        return True
+
+    frequency = occurrence.get("frequency")
+    if frequency and frequency != "once":
+        until = _api_date(occurrence.get("until"))
+        return until is None or until >= reference_date
+
+    ends_on = _api_date(occurrence.get("endsOn")) or _api_date(
+        occurrence.get("endsAt")
+    )
+    return ends_on is not None and ends_on >= reference_date
 
 
 def fetch_all(
@@ -74,7 +113,10 @@ def collect_city(
     api_base_url: str = DEFAULT_API_BASE_URL,
     page_size: int = DEFAULT_PAGE_SIZE,
     timeout: int = REQUEST_TIMEOUT_SECONDS,
+    reference_date: date | None = None,
 ) -> dict[str, Any]:
+    if reference_date is None:
+        reference_date = datetime.now(CITY_TIMEZONE).date()
     spaces = fetch_all(
         "space/find",
         {
@@ -89,10 +131,10 @@ def collect_city(
     )
 
     space_ids = [str(space["id"]) for space in spaces if "id" in space]
-    occurrences: list[dict[str, Any]] = []
+    all_occurrences: list[dict[str, Any]] = []
     for start in range(0, len(space_ids), SPACE_ID_BATCH_SIZE):
         batch = space_ids[start : start + SPACE_ID_BATCH_SIZE]
-        occurrences.extend(
+        all_occurrences.extend(
             fetch_all(
                 "eventOccurrence/find",
                 {
@@ -106,6 +148,11 @@ def collect_city(
             )
         )
 
+    occurrences = [
+        occurrence
+        for occurrence in all_occurrences
+        if _is_current_or_future_occurrence(occurrence, reference_date)
+    ]
     event_ids = sorted({str(item["eventId"]) for item in occurrences if "eventId" in item})
     events: list[dict[str, Any]] = []
     for start in range(0, len(event_ids), SPACE_ID_BATCH_SIZE):
@@ -130,6 +177,8 @@ def collect_city(
             "cidade": city,
             "estado": state,
             "coletado_em": datetime.now(timezone.utc).isoformat(),
+            "data_referencia": reference_date.isoformat(),
+            "fuso_horario_referencia": "UTC-03:00",
         },
         "spaces": spaces,
         "events": events,

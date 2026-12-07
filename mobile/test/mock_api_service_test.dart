@@ -56,5 +56,46 @@ void main() {
     expect(replaced.stops[1].place.idOrigem, originalSecondId);
     expect(replaced.stops[2].place.idOrigem, originalThirdId);
   });
-}
 
+  test('Trocas seguidas não voltam a um lugar já trocado na sessão', () async {
+    const request = ItineraryRequest(
+      location: LocationPoint(latitude: -30.0346, longitude: -51.2177),
+      date: '2026-11-30',
+      maxStops: 2,
+      budget: 100.0,
+      transport: TransportMode.aPe,
+    );
+
+    var stops = (await service.createItinerary(request)).stops;
+    final seen = <String>{stops[0].place.idOrigem};
+    final replacedInSession = <String>{};
+
+    for (var round = 0; round < 2; round++) {
+      replacedInSession.add(stops[0].place.idOrigem);
+      final response = await service.replaceStop(
+        ReplaceStopRequest(
+          originalRequest: request.excluding(replacedInSession),
+          currentStops: stops,
+          stopIndex: 0,
+        ),
+      );
+      stops = response.stops;
+      final newId = stops[0].place.idOrigem;
+      expect(seen.contains(newId), isFalse, reason: 'troca $round repetiu $newId');
+      seen.add(newId);
+    }
+  });
+
+  test('ItineraryRequest.excluding soma IDs sem duplicar nem perder rejeitados', () {
+    const request = ItineraryRequest(
+      location: LocationPoint(latitude: -30.0346, longitude: -51.2177),
+      date: '2026-11-30',
+      feedbackRejeitados: ['a'],
+    );
+
+    final result = request.excluding({'a', 'b'});
+
+    expect(result.feedbackRejeitados..sort(), ['a', 'b']);
+    expect(request.feedbackRejeitados, ['a']);
+  });
+}

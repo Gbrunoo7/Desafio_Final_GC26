@@ -16,9 +16,22 @@ class Settings(BaseSettings):
 
     weather_api_url: str = ""
 
-    # Provedor de LLM ainda não escolhido; sem ele o roteiro é montado por regras.
-    ai_api_url: str = ""
+    # IA: Google Gemini. Sem AI_API_KEY o roteiro é montado por regras.
     ai_api_key: str = ""
+    ai_model: str = "gemini-2.5-flash"
+    # 0 desliga o "raciocínio" interno (mais rápido); vazio deixa o padrão do modelo.
+    ai_thinking_budget: int | None = 0
+    ai_api_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    # Cabe no timeout de 15 s do app junto com o clima (5 s); estourou, vale o roteiro por regras.
+    ai_timeout_seconds: float = 8.0
+
+    # Origens liberadas no CORS, separadas por vírgula. "*" libera todas (o app nativo não
+    # depende de CORS; isso vale para clientes web, como o Flutter Web e o Swagger em outro host).
+    cors_origins: str = "*"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

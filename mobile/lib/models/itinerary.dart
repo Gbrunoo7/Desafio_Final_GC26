@@ -45,6 +45,11 @@ class ItineraryRequest {
   final List<String> feedbackAprovados;
   final TransportMode? transport;
 
+  /// Cópia que também evita [ids] (ex.: paradas já trocadas na sessão), sem duplicar.
+  ItineraryRequest excluding(Iterable<String> ids) => copyWith(
+        feedbackRejeitados: {...feedbackRejeitados, ...ids}.toList(),
+      );
+
   ItineraryRequest copyWith({
     LocationPoint? location,
     String? date,

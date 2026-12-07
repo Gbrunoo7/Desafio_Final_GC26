@@ -50,13 +50,14 @@ O GitHub Actions executa o pipeline criado pelos T1/T2: coleta Mapa da Cultura e
 
 1. O Flutter captura voz, texto ou seleção rápida.
 2. O aplicativo envia texto, coordenadas GPS e feedback local.
-3. O backend lê os lugares ativos (Supabase ou arquivo local) e valida cada um contra o contrato.
-4. O backend consulta a previsão da Open-Meteo. Há chuva quando a probabilidade máxima do dia é ≥ 50% (ou, sem probabilidade, pelo código do tempo); tempestade conta sempre. Se a consulta falhar, segue sem o filtro de chuva.
-5. Filtros rígidos removem: inativos, rejeitados, sem acessibilidade exigida, ao ar livre com chuva, fechados no dia, eventos fora da agenda e acima do orçamento.
-6. Com IA configurada: os 30 candidatos mais próximos vão no prompt; a IA escolhe e ordena até 5 e justifica.
-7. O backend valida a resposta (IDs existentes, sem repetição, limite de paradas e orçamento). Se for rejeitada, ou se não houver IA, o roteiro é montado por regras.
-8. Eventos a até 50 m de outro item escolhido são agrupados numa parada só (o evento é o principal).
-9. O backend calcula custo, tempo e distâncias e devolve o JSON com avisos (`notes`).
+3. Restrições citadas no texto (acessibilidade, teto de gasto ou "sem gastar nada") são aplicadas ao pedido; elas só restringem, nunca afrouxam os filtros da tela.
+4. O backend lê os lugares ativos (Supabase ou arquivo local) e valida cada um contra o contrato.
+5. O backend consulta a previsão da Open-Meteo. Há chuva quando a probabilidade máxima do dia é ≥ 50% (ou, sem probabilidade, pelo código do tempo); tempestade conta sempre. Se a consulta falhar, segue sem o filtro de chuva.
+6. Filtros rígidos removem: inativos, rejeitados, sem acessibilidade exigida, ao ar livre com chuva, fechados no dia, eventos fora da agenda e acima do orçamento.
+7. Com IA configurada: os 30 candidatos mais próximos vão no prompt ([`prompts/itinerario_v2.md`](../prompts/itinerario_v2.md)); a IA escolhe e ordena de 3 até `max_stops` paradas (menos só se orçamento ou candidatos não permitirem) e justifica.
+8. O backend valida a resposta (IDs existentes, sem repetição, limite de paradas e orçamento). Se for rejeitada, ou se não houver IA, o roteiro é montado por regras; quando a IA estava configurada mas falhou, um aviso vai em `notes`.
+9. Eventos a até 50 m de outro item escolhido são agrupados numa parada só (o evento é o principal).
+10. O backend calcula custo, tempo e distâncias e devolve o JSON com avisos (`notes`).
 
 ### Honestidade nas estimativas
 
@@ -99,11 +100,28 @@ A IA não pode criar candidatos, URLs ou coordenadas. Ela recebe apenas lugares 
 
 O texto do usuário é inserido no prompt numa única passada de substituição, então marcadores como `{candidates}` digitados por ele não são expandidos.
 
-## Integrar o provedor de LLM
+## Provedor de LLM
 
-Implemente uma classe com `async def complete(self, prompt: str) -> str` e devolva-a em
-`get_llm_client()` (`app/services/ai.py`), usando `AI_API_URL`/`AI_API_KEY`. Nada mais muda:
-qualquer exceção do provedor vira fallback por regras.
+Google Gemini (`GeminiClient` em `app/services/ai.py`), chamado pela API REST `generateContent`
+com resposta em JSON (`responseMimeType: application/json`). Configuração por ambiente:
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `AI_API_KEY` | vazio | Chave do Google AI Studio. Vazia = sem IA, roteiro por regras. Vai no cabeçalho `x-goog-api-key`, nunca na URL. |
+| `AI_MODEL` | `gemini-2.5-flash` | Modelo usado. |
+| `AI_THINKING_BUDGET` | `0` | Desliga o raciocínio interno do modelo (respostas mais rápidas). Vazio = padrão do modelo. |
+| `AI_TIMEOUT_SECONDS` | `8` | Cabe no timeout de 15 s do app junto com o clima (5 s). |
+
+Erro HTTP, timeout, cota esgotada ou resposta bloqueada viram `AIUnavailableError`, e o roteiro é
+montado por regras. Para trocar de provedor, basta outra classe com
+`async def complete(self, prompt: str) -> str` devolvida em `get_llm_client()`.
+
+## Publicação
+
+Render, plano gratuito, descrito em [`render.yaml`](../render.yaml): `rootDir: backend`,
+`uvicorn` na porta `$PORT` e healthcheck em `/health`. Segredos (`SUPABASE_*`, `AI_API_KEY`) ficam
+só no painel do Render. O CORS é controlado por `CORS_ORIGINS` (padrão `*`, porque o app nativo
+não depende de CORS e a API não usa cookies).
 
 ## Decisões para evitar complexidade
 

@@ -1,0 +1,142 @@
+name: Deploy Mobile (Web + APK)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/deploy-mobile.yml"
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "URL opcional da API FastAPI (se vazio, usa vars/secrets API_BASE_URL ou Mock)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-mobile
+  cancel-in-progress: false
+
+jobs:
+  deploy-web:
+    name: Flutter Web (GitHub Pages)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+          cache: true
+
+      - name: Configurar GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build Flutter Web
+        working-directory: mobile
+        env:
+          INPUT_API_URL: ${{ github.event.inputs.api_base_url }}
+          VAR_API_URL: ${{ vars.API_BASE_URL }}
+          SECRET_API_URL: ${{ secrets.API_BASE_URL }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          flutter pub get
+          API_URL="${INPUT_API_URL:-${VAR_API_URL:-$SECRET_API_URL}}"
+          DART_DEFINES=()
+          if [ -n "$API_URL" ]; then
+            echo "Compilando Web apontando para API configurada."
+            DART_DEFINES+=(--dart-define="API_BASE_URL=$API_URL" --dart-define="USE_MOCK_API=false")
+          else
+            echo "API_BASE_URL não definida; compilando Web em modo simulado (Mock)."
+            DART_DEFINES+=(--dart-define="USE_MOCK_API=true")
+          fi
+
+          BASE_HREF="${BASE_PATH%/}/"
+          flutter build web --release --base-href "$BASE_HREF" "${DART_DEFINES[@]}"
+
+      - name: Enviar artefato do GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: mobile/build/web
+
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  deploy-apk:
+    name: APK Android (GitHub Releases)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+          cache: true
+
+      - name: Build APK Release
+        id: build_apk
+        working-directory: mobile
+        env:
+          INPUT_API_URL: ${{ github.event.inputs.api_base_url }}
+          VAR_API_URL: ${{ vars.API_BASE_URL }}
+          SECRET_API_URL: ${{ secrets.API_BASE_URL }}
+        run: |
+          flutter pub get
+          API_URL="${INPUT_API_URL:-${VAR_API_URL:-$SECRET_API_URL}}"
+          DART_DEFINES=()
+          if [ -n "$API_URL" ]; then
+            echo "mode=API real" >> "$GITHUB_OUTPUT"
+            DART_DEFINES+=(--dart-define="API_BASE_URL=$API_URL" --dart-define="USE_MOCK_API=false")
+          else
+            echo "mode=Modo simulado (Mock)" >> "$GITHUB_OUTPUT"
+            DART_DEFINES+=(--dart-define="USE_MOCK_API=true")
+          fi
+
+          flutter build apk --release "${DART_DEFINES[@]}"
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            build/app/outputs/flutter-apk/itinerarios-personalizados-android.apk
+
+      - name: Publicar APK no GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MODE_LABEL: ${{ steps.build_apk.outputs.mode }}
+        run: |
+          TAG="latest-apk"
+          APK_FILE="mobile/build/app/outputs/flutter-apk/itinerarios-personalizados-android.apk"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          NOTES="Build automático do app Android gerado a partir do commit \`${SHORT_SHA}\` (${MODE_LABEL})."
+
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$TAG"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" \
+              --title "App Android (Última versão)" \
+              --notes "$NOTES"
+            gh release upload "$TAG" "$APK_FILE" --clobber
+          else
+            gh release create "$TAG" "$APK_FILE" \
+              --title "App Android (Última versão)" \
+              --notes "$NOTES" \
+              --latest
+          fi
+

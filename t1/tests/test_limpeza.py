@@ -8,6 +8,8 @@ from t1.notebooks.limpeza import (
     category_duration,
     clean_text,
     horario,
+    normalize_collection,
+    normalize_one,
     validate,
 )
 
@@ -30,23 +32,28 @@ def test_environment_is_not_inferred_without_evidence():
     assert canonical_env(None, {}) is None
 
 
+def test_environment_is_not_guessed_from_venue_category():
+    assert canonical_env(None, {}) is None
+
+
 @pytest.mark.parametrize(
-    ("category", "expected"),
+    ("tags", "expected"),
     [
-        ("parque", "aberto"),
-        ("museu", "fechado"),
-        ("restaurante", "misto"),
-        ("bar", "misto"),
-        ("cafeteria", "misto"),
+        ({"indoor": "yes"}, "fechado"),
+        ({"indoor": "no"}, "aberto"),
+        ({"indoor": "both"}, "misto"),
+        ({"leisure": "park"}, "aberto"),
     ],
 )
-def test_known_category_environment_table(category, expected):
-    assert canonical_env(None, {}, category) == expected
+def test_environment_uses_explicit_source_tags(tags, expected):
+    assert canonical_env(None, tags) == expected
 
 
 def test_canonical_cost_and_value():
     assert canonical_cost("free", None) == ("gratis", 0.0)
+    assert canonical_cost("Gratuito", None) == ("gratis", 0.0)
     assert canonical_cost("paid", "25") == ("pago", 25.0)
+    assert canonical_cost(None, "R$ 1.234,50") == ("pago", 1234.5)
     assert canonical_cost(None, None) == ("nao_informado", None)
 
 
@@ -58,7 +65,16 @@ def test_accessibility_and_ramp():
     assert result == {
         "selo": "confirmada",
         "tem_rampa": "sim",
-        "outros_itens": [],
+        "outros_itens": ["Elevador", "Corrimão e rampa"],
+    }
+
+
+def test_accessibility_reads_osm_wheelchair_ramp_tag_and_preserves_negative():
+    result = accessibility({"wheelchair": "no"}, {"ramp:wheelchair": "yes"})
+    assert result == {
+        "selo": "nao_informada",
+        "tem_rampa": "sim",
+        "outros_itens": ["wheelchair=no"],
     }
 
 
@@ -66,6 +82,31 @@ def test_category_duration_reference():
     assert canonical_category({"area": ["Museu (Patrimônio Material)", "Teatro"]}) == "museu"
     assert category_duration("museu") == (120, "museu")
     assert category_duration("categoria desconhecida") == (60, "padrao")
+
+
+@pytest.mark.parametrize(
+    ("raw", "category", "duration"),
+    [
+        ("park", "parque", 90),
+        ("restaurant", "restaurante", 75),
+        ("fast_food", "restaurante", 75),
+        ("food_court", "restaurante", 75),
+        ("cafe", "cafeteria", 45),
+        ("pub", "bar", 90),
+        ("nature_reserve", "parque", 90),
+    ],
+)
+def test_osm_categories_are_canonicalized(raw, category, duration):
+    assert canonical_category(raw) == category
+    assert category_duration(category) == (duration, next(
+        token for token in ("parque", "restaurante", "cafeteria", "bar") if token in category
+    ))
+
+
+@pytest.mark.parametrize("category", ["arts_centre", "community_centre"])
+def test_osm_cultural_centres_map_to_canonical_category(category):
+    assert canonical_category(category) == "centro cultural"
+    assert category_duration("centro cultural") == (90, "centro cultural")
 
 
 def test_clean_text():
@@ -103,3 +144,151 @@ def test_validate_rejects_missing_environment():
         "tags_extras": [],
     }
     assert any("ambiente" in error for error in validate(row))
+
+
+def test_validate_rejects_blank_identifier_and_invalid_event_schedule():
+    row = {
+        "fonte": "mapa_cultura",
+        "id_origem": "",
+        "tipo": "evento",
+        "nome": "Evento",
+        "categoria": "evento",
+        "endereco": "Rua",
+        "latitude": -30,
+        "longitude": -51,
+        "ativo": True,
+        "atualizado_em": "2026-12-01T10:00:00+00:00",
+        "ambiente": "fechado",
+        "custo_tipo": "nao_informado",
+        "duracao_media_min": 60,
+        "agenda_evento": {"inicio": "data-inválida"},
+        "horario_funcionamento": {"status": "nao_informado", "dias": None},
+        "acessibilidade": {
+            "selo": "nao_informada",
+            "tem_rampa": "nao_informado",
+            "outros_itens": [],
+        },
+        "tags_extras": [],
+    }
+    errors = validate(row)
+    assert any("id_origem" in error for error in errors)
+    assert any("ISO 8601" in error for error in errors)
+
+
+def test_normalize_osm_place_and_preserve_useful_tags():
+    row = normalize_one(
+        {
+            "type": "node",
+            "id": 123,
+            "lat": -30.03,
+            "lon": -51.22,
+            "tags": {
+                "name": "Praça",
+                "leisure": "park",
+                "ramp:wheelchair": "yes",
+                "opening_hours": "24/7",
+                "addr:street": "Rua A",
+                "cuisine": "regional",
+            },
+        },
+        "osm",
+    )
+    assert row is not None
+    assert row["categoria"] == "parque"
+    assert row["ambiente"] == "aberto"
+    assert row["endereco"] == "Rua A"
+    assert row["acessibilidade"]["tem_rampa"] == "sim"
+    assert "cuisine=regional" in row["tags_extras"]
+    assert row["horario_funcionamento"]["status"] == "texto_livre"
+
+
+def test_mapa_address_uses_structured_source_fields_when_address_is_missing():
+    row = normalize_one(
+        {
+            "id": 456,
+            "name": "Centro Cultural",
+            "location": {"latitude": -30.03, "longitude": -51.22},
+            "En_Nome_Logradouro": "Rua A",
+            "En_Num": "123",
+            "En_Bairro": "Centro",
+            "En_Municipio": "Porto Alegre",
+            "En_Estado": "RS",
+            "En_CEP": "90000-000",
+            "ambiente": "fechado",
+        },
+        "mapa",
+    )
+    assert row is not None
+    assert row["endereco"] == "Rua A, 123, Centro, Porto Alegre, RS, 90000-000"
+
+
+def test_normalize_collection_includes_deduplicated_event_occurrences():
+    mapa = {
+        "metadata": {"coletado_em": "2026-12-01T10:00:00+00:00"},
+        "spaces": [
+            {
+                "id": 1,
+                "name": "Centro Cultural",
+                "location": {"latitude": "-30.03", "longitude": "-51.22"},
+                "endereco": "Rua A",
+                "ambiente": "fechado",
+                "acessibilidade": "Sim",
+                "horario": "Segunda a sexta",
+                "terms": {"area": ["Teatro"]},
+            }
+        ],
+        "events": [{"id": 2, "name": "Peça", "shortDescription": "Peça teatral"}],
+        "event_occurrences": [
+            {
+                "id": 3,
+                "eventId": 2,
+                "spaceId": 1,
+                "startsAt": "2026-12-10T18:00:00-03:00",
+                "endsAt": "2026-12-10T20:30:00-03:00",
+                "price": "R$ 25,00",
+            },
+            {
+                "id": 4,
+                "eventId": 2,
+                "spaceId": 1,
+                "startsAt": "2026-12-10T18:00:00-03:00",
+                "endsAt": "2026-12-10T20:30:00-03:00",
+                "price": "R$ 25,00",
+            },
+        ],
+    }
+    valid, rejected, stats = normalize_collection(mapa)
+    assert not rejected
+    assert all(not validate(row) for row in valid)
+    assert [row["tipo"] for row in valid] == ["local_fixo", "evento"]
+    event = next(row for row in valid if row["tipo"] == "evento")
+    assert event["agenda_evento"]["inicio"] == "2026-12-10T18:00:00-03:00"
+    assert event["duracao_media_min"] == 150
+    assert event["custo_tipo"] == "pago"
+    assert event["valor_estimado"] == 25.0
+    assert stats["duplicados_removidos"] == 1
+
+
+def test_normalize_collection_deduplicates_missing_ids_by_name_and_coordinates():
+    place = {
+        "name": "Espaço sem identificador",
+        "location": {"latitude": -30.03, "longitude": -51.22},
+        "endereco": "Rua A",
+        "ambiente": "fechado",
+    }
+    valid, rejected, stats = normalize_collection({
+        "metadata": {"coletado_em": "2026-12-01T10:00:00+00:00"},
+        "spaces": [
+            dict(place),
+            dict(place),
+            {
+                **place,
+                "location": {"latitude": -30.04, "longitude": -51.22},
+            },
+        ],
+    })
+
+    assert not valid
+    assert len(rejected) == 2
+    assert stats["duplicados_removidos"] == 1
+    assert all(any("id_origem" in error for error in row["_erros_validacao"]) for row in rejected)

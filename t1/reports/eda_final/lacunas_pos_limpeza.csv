@@ -1,0 +1,7 @@
+dataset,campo,coluna,ausentes,total,percentual_ausente
+Mapa — espaços limpos,acessibilidade,acessibilidade,32,72,44.4
+Mapa — espaços limpos,horários,horario,36,72,50.0
+Mapa — espaços limpos,custos/preços,não encontrada,72,72,100.0
+OSM — locais limpos,acessibilidade,tags.wheelchair,16,21,76.2
+OSM — locais limpos,horários,tags.opening_hours,16,21,76.2
+OSM — locais limpos,custos/preços,não encontrada,21,21,100.0

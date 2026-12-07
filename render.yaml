@@ -1,0 +1,37 @@
+# Deploy do backend (T3) no Render — plano gratuito.
+# No painel: New > Blueprint > selecionar este repositório. Depois preencha os segredos
+# marcados com `sync: false` em Environment (nunca os coloque neste arquivo).
+services:
+  - type: web
+    name: itinerarios-api
+    runtime: python
+    plan: free
+    region: oregon
+    branch: main
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - backend/**
+        - prompts/**
+        - data/**
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: DATA_SOURCE
+        value: auto
+      - key: SUPABASE_TABLE
+        value: lugares
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gemini-2.5-flash
+      - key: CORS_ORIGINS
+        value: "*"

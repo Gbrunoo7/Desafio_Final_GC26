@@ -5,6 +5,7 @@ from app.services.weather import WeatherUnavailableError
 from tests.helpers import request_payload
 
 from app.main import app
+from app.services.planner import AI_FALLBACK_NOTE
 
 client = TestClient(app)
 
@@ -40,6 +41,8 @@ def test_creates_itinerary_by_rules_without_ai():
     assert body["estimated_cost"] <= 100
     assert body["weather"]["available"] is True
     assert all(stop["justification"] for stop in body["stops"])
+    # Sem IA configurada não é falha: nada de aviso de indisponibilidade.
+    assert AI_FALLBACK_NOTE not in body["notes"]
 
 
 def test_respects_max_stops_and_rejected_feedback():
@@ -173,6 +176,7 @@ def test_invented_place_from_ai_falls_back_to_rules(backends):
 
     assert body["selection_method"] == "regras"
     assert body["stops"]
+    assert AI_FALLBACK_NOTE in body["notes"]
 
 
 def test_ai_over_budget_falls_back_to_rules(backends):
@@ -193,6 +197,7 @@ def test_ai_provider_error_falls_back_to_rules(backends):
 
     assert response.status_code == 200
     assert response.json()["selection_method"] == "regras"
+    assert AI_FALLBACK_NOTE in response.json()["notes"]
 
 
 def test_unexpected_error_returns_generic_500(backends):

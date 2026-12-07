@@ -15,6 +15,7 @@ from app.schemas import (
 )
 from app.services.ai import AISelectionError, AIUnavailableError, LLMClient, select_with_ai
 from app.services.itinerary import (
+    apply_text_constraints,
     build_stops,
     filter_candidates,
     group_same_venue,
@@ -27,6 +28,11 @@ from app.services.itinerary import (
 from app.services.weather import WeatherUnavailableError, is_bad_weather
 
 logger = logging.getLogger(__name__)
+
+AI_FALLBACK_NOTE = (
+    "A sugestão inteligente não estava disponível agora; o roteiro foi montado "
+    "automaticamente pelas regras de distância, preferências e orçamento."
+)
 
 PlacesLoader = Callable[[], Awaitable[list[Place]]]
 WeatherFetcher = Callable[[float, float, date], Awaitable[dict]]
@@ -51,6 +57,7 @@ async def create_itinerary(
     fetch_weather: WeatherFetcher,
     llm: LLMClient | None,
 ) -> ItineraryResponse:
+    request, text_notes = apply_text_constraints(request)
     places = await load_places()
     weather, bad_weather = await get_weather(fetch_weather, request)
 
@@ -70,6 +77,7 @@ async def create_itinerary(
             method = SelectionMethod.ia
         except (AISelectionError, AIUnavailableError) as error:
             logger.warning("resposta da IA descartada (%s); usando regras", error)
+            text_notes.append(AI_FALLBACK_NOTE)
 
     if groups is None:
         groups = [
@@ -78,12 +86,14 @@ async def create_itinerary(
         ]
 
     stops = build_stops(groups, request.location, request.transport)
+    summary = summarize(stops, request.transport)
+    summary["notes"] = text_notes + summary["notes"]
     return ItineraryResponse(
         itinerary_id=str(uuid4()),
         weather=weather,
         stops=stops,
         selection_method=method,
-        **summarize(stops, request.transport),
+        **summary,
     )
 
 
@@ -94,7 +104,8 @@ async def replace_itinerary_stop(
     load_places: PlacesLoader,
     fetch_weather: WeatherFetcher,
 ) -> ReplaceStopResponse:
-    original = request.original_request
+    original, text_notes = apply_text_constraints(request.original_request)
+    request = request.model_copy(update={"original_request": original})
     candidates = request.candidates or await load_places()
     _, bad_weather = await get_weather(fetch_weather, original)
 
@@ -107,9 +118,11 @@ async def replace_itinerary_stop(
         [],
     )
     stops = build_stops(groups, original.location, original.transport)
+    summary = summarize(stops, original.transport)
+    summary["notes"] = text_notes + summary["notes"]
     return ReplaceStopResponse(
         itinerary_id=itinerary_id or str(uuid4()),
         stops=stops,
         replaced_index=request.stop_index,
-        **summarize(stops, original.transport),
+        **summary,
     )

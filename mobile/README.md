@@ -27,7 +27,7 @@ Cliente Flutter do Fluxo 2 (tempo real). Comunica-se exclusivamente via HTTP com
 
 ```text
 mobile/
-  android/  ios/               configurações nativas e permissões
+  android/  ios/  web/         configurações de plataforma (Android, iOS e Web)
   lib/
     main.dart                  ponto de entrada e MaterialApp
     config.dart                defaults de API, fallback de coordenadas e limites de caminhada
@@ -78,5 +78,18 @@ flutter run --dart-define=USE_MOCK_API=true
 # Qualidade e build
 flutter analyze --no-fatal-infos
 flutter test
-flutter build apk --debug
+flutter build apk --release
+flutter build web --release --base-href "/Desafio_Final_GC26/"
 ```
+
+## Deploy Automático (GitHub Actions)
+
+O workflow `.github/workflows/deploy-mobile.yml` dispara automaticamente em `push` na `main` (quando `mobile/**` muda) ou manualmente via `workflow_dispatch`:
+
+- **Flutter Web (GitHub Pages):** publica a versão web em `https://<owner>.github.io/<repo>/` (ideal para acesso via QR Code em qualquer dispositivo).
+- **APK Android (GitHub Releases):** gera e atualiza o arquivo `itinerarios-personalizados-android.apk` na release fixa `latest-apk`.
+
+### Configuração única no repositório GitHub
+
+1. **GitHub Pages:** em *Settings → Pages → Build and deployment → Source*, selecione **GitHub Actions**.
+2. **URL do Backend:** quando o FastAPI estiver publicado (ex.: Render), crie a variável `API_BASE_URL` em *Settings → Secrets and variables → Actions → Variables*. Enquanto estiver vazia, o build publicado inicia automaticamente em modo simulado (`USE_MOCK_API=true`).
