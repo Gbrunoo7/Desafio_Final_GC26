@@ -33,10 +33,7 @@ void main() {
       await tester.ensureVisible(find.text('Me surpreenda'));
       await tester.tap(find.text('Me surpreenda'));
       await tester.pumpAndSettle();
-      for (var i = 0; i < 5; i++) {
-        await tester.tap(find.text('Continuar'));
-        await tester.pumpAndSettle();
-      }
+      // A confirmação é uma tela só: a data já aparece nela.
       await tester.tap(find.text('Hoje'));
       await tester.pumpAndSettle();
       expect(

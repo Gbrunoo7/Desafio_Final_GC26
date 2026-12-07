@@ -19,7 +19,7 @@ class _Location extends LocationService {
 void main() {
   for (final width in [360.0, 1280.0]) {
     testWidgets(
-      'Mapa abre primeiro e botão Ver resumo alterna para o resumo em $width',
+      'Mapa abre primeiro e a alternância Lista mostra o resumo em $width',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         tester.view.physicalSize = Size(width, 900);
@@ -47,13 +47,18 @@ void main() {
         // Primeira tela ao gerar o itinerário deve ser o Mapa.
         expect(find.byType(ItineraryMapView), findsOneWidget);
         expect(find.byType(SummaryBanner), findsNothing);
-        expect(
-          find.byKey(const ValueKey('open-summary')).hitTestable(),
-          findsOneWidget,
-        );
+        // Sem o botão "Ver resumo": ele repetia a alternância Mapa | Lista.
+        expect(find.text('Ver resumo'), findsNothing);
 
-        await tester.tap(find.byKey(const ValueKey('open-summary')));
+        await tester.tap(find.text('Lista'));
         await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.byType(SummaryBanner), 300,
+            scrollable: find
+                .descendant(
+                  of: find.byKey(const PageStorageKey('itinerary-summary')),
+                  matching: find.byType(Scrollable),
+                )
+                .first);
         expect(find.byType(SummaryBanner), findsOneWidget);
 
         await tester.tap(find.text('Mapa'));

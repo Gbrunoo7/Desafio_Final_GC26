@@ -191,6 +191,15 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
           options: MapOptions(
             initialCenter: _initialCenter(),
             initialZoom: 14.2,
+            // Abre mostrando a saída e todas as paradas (antes centrava numa parada só e
+            // mostrava muito rio). O fundo tem folga para o cartão da parada.
+            initialCameraFit: routePoints.length > 1
+                ? CameraFit.coordinates(
+                    coordinates: routePoints,
+                    padding: const EdgeInsets.fromLTRB(48, 64, 48, 280),
+                    maxZoom: 16,
+                  )
+                : null,
           ),
           children: [
             TileLayer(
@@ -286,6 +295,8 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                                 widget.stops[index].place.idOrigem,
                               );
                               return ChoiceChip(
+                                // Sem o check padrão do chip selecionado: ele parecia "visitada".
+                                showCheckmark: false,
                                 avatar: isVisited
                                     ? const Icon(
                                         Icons.check_circle,
@@ -293,7 +304,11 @@ class _ItineraryMapViewState extends State<ItineraryMapView> {
                                         color: AppTheme.primary,
                                       )
                                     : null,
-                                label: Text('Parada ${index + 1}'),
+                                label: Text(
+                                  isVisited
+                                      ? 'Parada ${index + 1} · visitada'
+                                      : 'Parada ${index + 1}',
+                                ),
                                 selected: index == _selectedIndex,
                                 visualDensity: VisualDensity.compact,
                                 onSelected: (_) => _selectStop(index),

@@ -20,15 +20,16 @@ void main() {
     stop = result.stops.first;
   });
 
-  testWidgets('Ações continuam disponíveis no resumo simplificado', (
-    tester,
-  ) async {
-    var navigated = false;
-    var replaced = false;
-    var openedDetails = false;
-    var openedMap = false;
-    var vote = PlaceVote.none;
-    await tester.pumpWidget(
+  Widget card({
+    required bool visited,
+    PlaceVote vote = PlaceVote.none,
+    VoidCallback? onTapDetails,
+    VoidCallback? onReplace,
+    ValueChanged<PlaceVote>? onVote,
+    VoidCallback? onNavigate,
+    VoidCallback? onViewOnMap,
+    VoidCallback? onMarkVisited,
+  }) =>
       MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
@@ -40,40 +41,79 @@ void main() {
               transport: TransportMode.aPe,
               vote: vote,
               isReplacing: false,
-              onTapDetails: () => openedDetails = true,
-              onReplace: () => replaced = true,
-              onVote: (value) => vote = value,
-              onNavigate: () => navigated = true,
-              onViewOnMap: () => openedMap = true,
+              isVisited: visited,
+              isNextStop: !visited,
+              onTapDetails: onTapDetails ?? () {},
+              onReplace: onReplace ?? () {},
+              onVote: onVote ?? (_) {},
+              onNavigate: onNavigate ?? () {},
+              onViewOnMap: onViewOnMap ?? () {},
+              onMarkVisited: onMarkVisited,
             ),
           ),
         ),
-      ),
-    );
-    final visibleLike = find.widgetWithText(FilterChip, 'Gostei');
-    await tester.ensureVisible(visibleLike);
-    await tester.tap(visibleLike);
-    expect(vote, PlaceVote.liked);
-    await tester.tap(find.widgetWithText(FilterChip, 'Não gostei'));
-    expect(vote, PlaceVote.rejected);
+      );
+
+  testWidgets('Antes da visita: Como chegar, Trocar, detalhes e menu', (
+    tester,
+  ) async {
+    var navigated = false;
+    var replaced = false;
+    var openedDetails = false;
+    var openedMap = false;
+    var markedVisited = false;
+    await tester.pumpWidget(card(
+      visited: false,
+      onTapDetails: () => openedDetails = true,
+      onReplace: () => replaced = true,
+      onNavigate: () => navigated = true,
+      onViewOnMap: () => openedMap = true,
+      onMarkVisited: () => markedVisited = true,
+    ));
+
+    expect(find.text('PRÓXIMA PARADA'), findsOneWidget);
+    // Avaliar só depois da visita.
+    expect(find.byTooltip('Gostei'), findsNothing);
+
     await tester.ensureVisible(find.text('Como chegar'));
     await tester.tap(find.text('Como chegar'));
-    await tester.tap(find.text('Detalhes'));
     await tester.tap(find.text('Trocar'));
+    await tester.ensureVisible(find.text(stop.place.nome));
+    await tester.tap(find.text(stop.place.nome));
     expect(navigated && replaced && openedDetails, isTrue);
-    await tester.tap(find.byTooltip('Mais opções da parada 1'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.ancestor(
-      of: find.text('Gostei'),
-      matching:
-          find.byWidgetPredicate((widget) => widget is CheckedPopupMenuItem),
-    ));
-    await tester.pumpAndSettle();
-    expect(vote, PlaceVote.liked);
+
     await tester.tap(find.byTooltip('Mais opções da parada 1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ver no mapa'));
     await tester.pumpAndSettle();
     expect(openedMap, isTrue);
+
+    await tester.tap(find.byTooltip('Mais opções da parada 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Já visitei'));
+    await tester.pumpAndSettle();
+    expect(markedVisited, isTrue);
+  });
+
+  testWidgets('A justificativa da IA aparece inteira', (tester) async {
+    await tester.pumpWidget(card(visited: false));
+    final justification = stop.justification;
+    if (justification != null && justification.trim().isNotEmpty) {
+      final text = tester.widget<Text>(find.text(justification.trim()));
+      expect(text.maxLines, isNull);
+      expect(find.text('POR QUE ESTE LUGAR'), findsOneWidget);
+    }
+  });
+
+  testWidgets('Depois da visita: linha com Gostou?', (tester) async {
+    var vote = PlaceVote.none;
+    await tester.pumpWidget(card(visited: true, onVote: (v) => vote = v));
+
+    expect(find.text('Como chegar'), findsNothing);
+    expect(find.text('Gostou?'), findsOneWidget);
+    await tester.tap(find.byTooltip('Gostei'));
+    expect(vote, PlaceVote.liked);
+    await tester.tap(find.byTooltip('Não gostei'));
+    expect(vote, PlaceVote.rejected);
   });
 }

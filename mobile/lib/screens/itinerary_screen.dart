@@ -197,6 +197,20 @@ class _ItineraryScreenState extends State<ItineraryScreen>
     );
   }
 
+  /// Marca a parada como visitada sem GPS (o raio automático é de ~80 m).
+  Future<void> _markVisited(int index) async {
+    final place = _itinerary.stops[index].place;
+    setState(() {
+      _visitedIds.add(place.idOrigem);
+      final nextIndex = _firstPendingStopIndex();
+      if (nextIndex != null) _selectedMapIndex = nextIndex;
+    });
+    await _persistProgress();
+    if (!mounted) return;
+    showTopNotification(
+        context, 'Parada marcada como visitada. Gostou de ${place.nome}?');
+  }
+
   Future<void> _persistProgress() async {
     await widget.feedbackService.saveItinerary(
       SavedItinerary(
@@ -505,32 +519,18 @@ class _ItineraryScreenState extends State<ItineraryScreen>
   Widget _buildSummary(int? nextIdx) => ListView(
         key: const PageStorageKey('itinerary-summary'),
         controller: _summaryScroll,
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.fromLTRB(0, 8, 0, 32),
         children: [
-          SummaryBanner(
-            itinerary: _itinerary,
-            startingLabel: widget.startingLabel,
-            date: _currentRequest.date,
-          ),
-          if (_hasLongWalkingRoute) ...[
-            const SizedBox(height: 16),
-            _LongWalkAlertCard(
-              totalDistanceKm: _itinerary.totalDistanceKm,
-              travelMinutes: _itinerary.travelMinutes,
-              loading: _recalculatingTransport,
-              onSelectTransport: _recalculateWithTransport,
+          if (_hasLongWalkingRoute)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: _LongWalkAlertCard(
+                totalDistanceKm: _itinerary.totalDistanceKm,
+                travelMinutes: _itinerary.travelMinutes,
+                loading: _recalculatingTransport,
+                onSelectTransport: _recalculateWithTransport,
+              ),
             ),
-          ],
-          const SizedBox(height: 28),
-          const PrintLabel('Um lugar depois do outro'),
-          const SizedBox(height: 8),
-          Text('No seu caminho', style: AppTheme.display(32)),
-          const SizedBox(height: 6),
-          Text(
-            '${_itinerary.stops.length} lugares na ordem do passeio',
-            style: const TextStyle(fontSize: 13, color: AppTheme.mutedInk),
-          ),
-          const SizedBox(height: 14),
           if (_itinerary.stops.isEmpty)
             const Padding(
               padding: EdgeInsets.all(20),
@@ -539,41 +539,47 @@ class _ItineraryScreenState extends State<ItineraryScreen>
               ),
             )
           else
-            Card(
-              margin: EdgeInsets.zero,
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  for (var i = 0; i < _itinerary.stops.length; i++)
-                    StopCard(
-                      key: ValueKey('stop-$i'),
-                      index: i,
-                      isLast: i == _itinerary.stops.length - 1,
-                      stop: _itinerary.stops[i],
-                      distanceFromUserKm: LocationService.distanceKm(
-                        _liveLocation.latitude,
-                        _liveLocation.longitude,
-                        _itinerary.stops[i].place.latitude,
-                        _itinerary.stops[i].place.longitude,
-                      ),
-                      transport: _currentRequest.transport,
-                      vote: _voteFor(_itinerary.stops[i].place.idOrigem),
-                      isVisited: _visitedIds.contains(
-                        _itinerary.stops[i].place.idOrigem,
-                      ),
-                      isNextStop: nextIdx == i,
-                      isReplacing: _replacingIndex == i,
-                      onTapDetails: () => _openDetailsSheet(i),
-                      onReplace: () => _handleReplaceStop(i),
-                      onVote: (vote) => _handleVote(
-                          i, _itinerary.stops[i].place.idOrigem, vote),
-                      onNavigate: () =>
-                          _showNavigationChooser(_itinerary.stops[i].place),
-                      onViewOnMap: () => _focusStopOnMap(i),
+            Column(
+              children: [
+                for (var i = 0; i < _itinerary.stops.length; i++)
+                  StopCard(
+                    key: ValueKey('stop-$i'),
+                    index: i,
+                    isLast: i == _itinerary.stops.length - 1,
+                    stop: _itinerary.stops[i],
+                    distanceFromUserKm: LocationService.distanceKm(
+                      _liveLocation.latitude,
+                      _liveLocation.longitude,
+                      _itinerary.stops[i].place.latitude,
+                      _itinerary.stops[i].place.longitude,
                     ),
-                ],
-              ),
+                    transport: _currentRequest.transport,
+                    vote: _voteFor(_itinerary.stops[i].place.idOrigem),
+                    isVisited: _visitedIds.contains(
+                      _itinerary.stops[i].place.idOrigem,
+                    ),
+                    isNextStop: nextIdx == i,
+                    isReplacing: _replacingIndex == i,
+                    onTapDetails: () => _openDetailsSheet(i),
+                    onReplace: () => _handleReplaceStop(i),
+                    onVote: (vote) => _handleVote(
+                        i, _itinerary.stops[i].place.idOrigem, vote),
+                    onNavigate: () =>
+                        _showNavigationChooser(_itinerary.stops[i].place),
+                    onViewOnMap: () => _focusStopOnMap(i),
+                    onMarkVisited: () => _markVisited(i),
+                  ),
+              ],
             ),
+          const SizedBox(height: 28),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SummaryBanner(
+              itinerary: _itinerary,
+              startingLabel: widget.startingLabel,
+              date: _currentRequest.date,
+            ),
+          ),
         ],
       );
 
@@ -594,29 +600,6 @@ class _ItineraryScreenState extends State<ItineraryScreen>
           icon: const Icon(Icons.close_rounded, size: 26),
         ),
         title: const Text('Seu roteiro'),
-        actions: [
-          Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: TactileButton.icon(
-                key: const ValueKey('open-summary'),
-                onPressed: () {
-                  setState(() => _viewMode = _ItineraryViewMode.summary);
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (_summaryScroll.hasClients) {
-                      _summaryScroll.animateTo(
-                        0,
-                        duration: MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 220),
-                        curve: Curves.easeOut,
-                      );
-                    }
-                  });
-                },
-                icon: const Icon(Icons.view_agenda_outlined, size: 18),
-                label: const Text('Ver resumo'),
-              )),
-        ],
       ),
       body: CityGrid(
           child: Column(
@@ -626,44 +609,48 @@ class _ItineraryScreenState extends State<ItineraryScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (_itinerary.weather.isRainy) ...[
+                  _RainBanner(
+                    probability:
+                        _itinerary.weather.precipitationProbabilityMax ?? 0,
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 Row(
                   children: [
-                    Icon(
-                      nextIdx == null
-                          ? Icons.check_circle_rounded
-                          : Icons.my_location_rounded,
-                      size: 15,
-                      color: nextIdx == null
-                          ? AppTheme.accent
-                          : AppTheme.primary,
+                    Flexible(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: nextIdx == null
+                                  ? 'Roteiro concluído'
+                                  : '$visited de $total',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            if (nextIdx != null)
+                              const TextSpan(text: ' visitadas'),
+                          ],
+                        ),
+                        style:
+                            const TextStyle(fontSize: 14, color: AppTheme.ink),
+                      ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        nextIdx == null
-                            ? 'Roteiro concluído ($visited/$total visitadas)'
-                            : '$visited de $total visitadas • Próxima: ${_itinerary.stops[nextIdx].place.nome}',
+                        '${SummaryBanner.durationLabel(_itinerary.estimatedMinutes)} · '
+                        '${SummaryBanner.costLabel(_itinerary)}',
+                        textAlign: TextAlign.right,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.ink,
+                          fontSize: 14,
+                          color: AppTheme.mutedInk,
                         ),
                       ),
                     ),
-                    if (widget.isMockMode && nextIdx != null)
-                      TextButton(
-                        onPressed: _simulateNextArrival,
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                        child: const Text(
-                          'Simular chegada',
-                          style: TextStyle(fontSize: 11.5),
-                        ),
-                      ),
                   ],
                 ),
                 const SizedBox(height: 5),
@@ -671,14 +658,27 @@ class _ItineraryScreenState extends State<ItineraryScreen>
                   borderRadius: BorderRadius.circular(999),
                   child: LinearProgressIndicator(
                     value: progress,
-                    minHeight: 4,
+                    minHeight: 6,
                     // cardBorder tem a mesma cor de primary: a barra parecia sempre cheia.
                     backgroundColor: AppTheme.primary.withValues(alpha: .12),
-                    color: nextIdx == null
-                        ? AppTheme.accent
-                        : AppTheme.primary,
+                    color: nextIdx == null ? AppTheme.accent : AppTheme.primary,
                   ),
                 ),
+                if (widget.isMockMode && nextIdx != null)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _simulateNextArrival,
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child: const Text(
+                        'Simular chegada',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -701,7 +701,7 @@ class _ItineraryScreenState extends State<ItineraryScreen>
                   ),
                   ButtonSegment<_ItineraryViewMode>(
                     value: _ItineraryViewMode.summary,
-                    label: Text('Resumo'),
+                    label: Text('Lista'),
                     icon: Icon(Icons.view_agenda_outlined, size: 18),
                   ),
                 ],
@@ -807,6 +807,55 @@ class _LongWalkAlertCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _RainBanner extends StatelessWidget {
+  const _RainBanner({required this.probability});
+
+  final int probability;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppTheme.pink,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppTheme.primary, width: 2),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.umbrella_outlined,
+                size: 22, color: AppTheme.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'Previsão de chuva ($probability%). ',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const TextSpan(
+                      text: 'Deixamos de fora os lugares ao ar livre.',
+                    ),
+                  ],
+                ),
+                style: const TextStyle(
+                  fontSize: 15,
+                  height: 1.35,
+                  color: AppTheme.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
