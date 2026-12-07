@@ -36,9 +36,10 @@ O backend não coleta APIs de dados, não atualiza eventos vencidos e não consu
 
 ### Fonte de dados
 
-`DATA_SOURCE=auto` usa o Supabase quando `SUPABASE_URL` está definido e, caso contrário, o arquivo
-[`data/lugares_exemplo.json`](../data/lugares_exemplo.json). Isso permite desenvolver e demonstrar o
-backend antes de o banco oficial estar pronto.
+`DATA_SOURCE=auto` usa o Supabase quando `SUPABASE_URL` está definido e, caso contrário, os dados
+reais limpos pelo T1 em [`t1/processed/lugares_padronizados.json`](../t1/processed/lugares_padronizados.json).
+Isso permite desenvolver e demonstrar o backend antes de o banco oficial estar pronto. O arquivo
+pequeno [`data/lugares_exemplo.json`](../data/lugares_exemplo.json) continua disponível via `LOCAL_DATA_PATH`.
 
 ## Dois fluxos
 
@@ -88,7 +89,7 @@ ultrapassar o orçamento total. Preferências vêm de `preferences` ou são extr
 
 ## Integrações externas
 
-- Supabase: fonte dos dados oficiais (ou `data/lugares_exemplo.json` em desenvolvimento).
+- Supabase: fonte dos dados oficiais (sem ele, o arquivo limpo pelo T1).
 - Open-Meteo: clima em tempo real.
 - API de LLM: interpretação e seleção controlada.
 

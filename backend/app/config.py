@@ -9,7 +9,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     # Fonte dos lugares: "supabase", "local" ou "auto" (Supabase se configurado, senão local).
     data_source: str = "auto"
-    local_data_path: Path = REPO_ROOT / "data" / "lugares_exemplo.json"
+    # Sem Supabase, usa os dados reais limpos pelo T1 (versionados no repositório). O arquivo
+    # de exemplo (data/lugares_exemplo.json) continua disponível via LOCAL_DATA_PATH.
+    local_data_path: Path = REPO_ROOT / "t1" / "processed" / "lugares_padronizados.json"
 
     supabase_url: str = ""
     supabase_anon_key: str = ""

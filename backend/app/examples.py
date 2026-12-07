@@ -1,4 +1,4 @@
-"""Exemplos exibidos no Swagger (/docs). Funcionam com data/lugares_exemplo.json."""
+"""Exemplos exibidos no Swagger (/docs). A troca de parada envia os lugares no próprio pedido."""
 
 MARGS = {
     "id_origem": "mc_espaco_1045",
