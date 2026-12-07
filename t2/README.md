@@ -24,6 +24,7 @@ t2/
 - [x] Ligar coleta → limpeza (T1) → upsert no [pipeline diário](../.github/workflows/pipeline-dados.yml).
 - [ ] Rodar `supabase/schema.sql` no projeto oficial e cadastrar os secrets `SUPABASE_URL` e
   `SUPABASE_SERVICE_ROLE_KEY` no GitHub (sem eles, o pipeline coleta e limpa, mas pula o upsert).
+  Passo a passo em [`docs/guia-supabase.md`](../docs/guia-supabase.md).
 
 ## Banco
 
@@ -60,7 +61,12 @@ python t2/collect_mapa_cultura.py --help
 A [amostra de Porto Alegre](./samples/mapa_cultura_porto_alegre.json) contém poucos
 registros brutos para a análise inicial do T1. Ela não é uma exportação completa.
 
-O coletor Overpass usa por padrão o recorte bounding box de Porto Alegre `(-30.2576,-51.3000,-29.9050,-51.0100)`. A consulta usa `node` para amenidades de alimentação:
+O coletor Overpass usa por padrão o **limite oficial do município** (relação administrativa
+`admin_level=8`). O bounding box `(-30.2576,-51.3000,-29.9050,-51.0100)` inclui parte de Canoas e
+de outras cidades vizinhas, então fica só para o fallback Nominatim e para quem passar `--bbox`.
+O metadado `recorte` diz qual foi usado. A consulta tenta o `overpass-api.de` e depois o
+`overpass.kumi.systems`, com até 90 s por pedido: em horário de fila a resposta leva cerca de 1
+minuto, e o limite antigo de 30 s fazia a coleta cair no Nominatim sem necessidade. A consulta usa `node` para amenidades de alimentação:
 
 - `amenity=restaurant`
 - `amenity=cafe`

@@ -69,7 +69,7 @@ def test_upsert_sends_batches_with_merge_and_then_deactivates(tmp_path):
     data = tmp_path / "lugares.json"
     data.write_text(json.dumps([place(str(i)) for i in range(3)]), encoding="utf-8")
     recorder = Recorder()
-    writer = SupabaseWriter("https://proj.supabase.co", "service-key")
+    writer = SupabaseWriter("https://proj.supabase.co", "eyJservice-key")
 
     with patch("t2.upsert_supabase.urlopen", recorder), patch("t2.upsert_supabase.BATCH_SIZE", 2):
         summary = run(data, now=NOW, writer=writer)
@@ -80,7 +80,7 @@ def test_upsert_sends_batches_with_merge_and_then_deactivates(tmp_path):
     assert [len(json.loads(r.data)) for r in posts] == [2, 1]
     assert posts[0].full_url == "https://proj.supabase.co/rest/v1/lugares?on_conflict=fonte,id_origem"
     assert "resolution=merge-duplicates" in posts[0].get_header("Prefer")
-    assert posts[0].get_header("Authorization") == "Bearer service-key"
+    assert posts[0].get_header("Authorization") == "Bearer eyJservice-key"
     assert "service-key" not in posts[0].full_url
     assert len(patches) == 1
     url = unquote(patches[0].full_url)
@@ -116,3 +116,9 @@ def test_missing_credentials_fail(tmp_path, monkeypatch):
     data = tmp_path / "lugares.json"
     data.write_text(json.dumps([place()]), encoding="utf-8")
     assert main(["--input", str(data)]) == 1
+
+
+def test_new_secret_key_goes_only_in_apikey_header():
+    writer = SupabaseWriter("https://proj.supabase.co", "sb_secret_abc")
+    assert writer.headers["apikey"] == "sb_secret_abc"
+    assert "Authorization" not in writer.headers

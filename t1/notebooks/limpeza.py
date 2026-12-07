@@ -31,6 +31,9 @@ CATEGORIAS_GRATUITAS = {"parque", "praca"}
 # Recorte de Porto Alegre usado pelo T2 (sul, oeste, norte, leste), com folga de ~2 km.
 PORTO_ALEGRE_BBOX = (-30.2576, -51.3000, -29.9050, -51.0100)
 BBOX_FOLGA = 0.02
+# Áreas verdes do OSM quase nunca têm rua e número. O mapa e a navegação usam as coordenadas;
+# o texto só avisa a falta (tag "endereco=nao_informado_na_fonte").
+ENDERECO_NAO_INFORMADO = "Endereço não informado"
 AMBIENTES = {"aberto", "fechado", "misto"}
 CUSTOS = {"gratis", "pago", "nao_informado"}
 SELLOS = {"confirmada", "parcial", "nao_informada"}
@@ -93,7 +96,10 @@ def coords(record: dict, source: str):
         xy = geometry.get("coordinates") if isinstance(geometry, dict) else None
         if isinstance(xy, (list, tuple)) and len(xy) >= 2:
             return number(xy[1]), number(xy[0])
-        return number(first(record, "lat", "center.lat")), number(first(record, "lon", "center.lon"))
+        # Áreas (way/relation) vêm do Overpass com "out center": coordenadas em record["center"].
+        center = record.get("center") if isinstance(record.get("center"), dict) else {}
+        return (number(first(record, "lat", default=center.get("lat"))),
+                number(first(record, "lon", default=center.get("lon"))))
     location = record.get("location") or {}
     return number(first(location, "latitude", default=record.get("latitude"))), number(first(location, "longitude", default=record.get("longitude")))
 
@@ -353,13 +359,17 @@ def normalize_one(raw: dict, source: str) -> dict | None:
         extras.append("ambiente_inferido=categoria")
     if cost_inferred:
         extras.append("custo_inferido=espaco_publico")
+    address = clean_text(address) or ""
+    if not address:
+        address = ENDERECO_NAO_INFORMADO
+        extras.append("endereco=nao_informado_na_fonte")
     duration, duration_reference = category_duration(category)
     extras.append(f"duracao_media_referencia={duration_reference}")
     extras = list(dict.fromkeys(extras))
     return {
         "fonte": "openstreetmap" if source == "osm" else "mapa_cultura",
         "id_origem": f"{osm_type}/{ident}" if source == "osm" and ident is not None else str(ident or ""),
-        "tipo": "local_fixo", "nome": name, "categoria": str(category), "endereco": clean_text(address) or "",
+        "tipo": "local_fixo", "nome": name, "categoria": str(category), "endereco": address,
         "latitude": lat, "longitude": lon, "ativo": True,
         "ambiente": environment, "custo_tipo": cost_type,
         "duracao_media_min": duration,
@@ -427,6 +437,10 @@ def normalize_event(event: dict, occurrence: dict, space: dict | None) -> dict |
         environment = inferred_env(mapa_category(space))
         extras.append("ambiente_inferido=categoria")
     extras.append("duracao_media_referencia=ocorrencia")
+    address = mapa_address(space)
+    if not address:
+        address = ENDERECO_NAO_INFORMADO
+        extras.append("endereco=nao_informado_na_fonte")
 
     cost_type, amount = canonical_cost(price, price)
     return {
@@ -435,7 +449,7 @@ def normalize_event(event: dict, occurrence: dict, space: dict | None) -> dict |
         "tipo": "evento",
         "nome": name,
         "categoria": "evento",
-        "endereco": clean_text(first(space, "address", "endereco", default="")) or "",
+        "endereco": address,
         "latitude": lat,
         "longitude": lon,
         "ativo": True,

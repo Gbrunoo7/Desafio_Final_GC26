@@ -14,11 +14,16 @@ from urllib.request import Request, urlopen
 
 
 DEFAULT_OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+# Tentados em ordem quando nenhuma URL é informada; o Nominatim só entra se todos falharem.
+OVERPASS_MIRRORS = (DEFAULT_OVERPASS_URL, "https://overpass.kumi.systems/api/interpreter")
 DEFAULT_CITY = "Porto Alegre"
 DEFAULT_STATE = "RS"
 DEFAULT_ADMIN_LEVEL = "8"
-REQUEST_TIMEOUT_SECONDS = 30
-MAX_RETRIES = 3
+# Em horário de fila o overpass-api.de leva ~1 min para esta consulta (2.500+ elementos);
+# com 30 s o coletor desistia e caía no Nominatim, que traz no máximo 50 itens por busca.
+REQUEST_TIMEOUT_SECONDS = 90
+OVERPASS_SERVER_TIMEOUT_SECONDS = 80
+MAX_RETRIES = 2
 RETRY_DELAY_SECONDS = 2
 
 PORTO_ALEGRE_BBOX = (-30.2576, -51.3000, -29.9050, -51.0100)
@@ -46,7 +51,7 @@ def build_overpass_query(
             f'  node["amenity"="{amenity}"]{scope};'
             for amenity in amenity_values
         )
-        return f'''[out:json][timeout:25];
+        return f'''[out:json][timeout:{OVERPASS_SERVER_TIMEOUT_SECONDS}];
 (
 {amenity_nodes}
   nwr["leisure"="park"]{scope};
@@ -62,7 +67,7 @@ out tags center;'''
         f'  node["amenity"="{amenity}"](area.city);'
         for amenity in amenity_values
     )
-    return f'''[out:json][timeout:25];
+    return f'''[out:json][timeout:{OVERPASS_SERVER_TIMEOUT_SECONDS}];
 area["boundary"="administrative"]["name"="{escaped_city}"]["admin_level"="{admin_level}"]->.city;
 (
 {amenity_nodes}
@@ -208,24 +213,36 @@ def collect_city(
     *,
     bbox: tuple[float, float, float, float] | None = PORTO_ALEGRE_BBOX,
     admin_level: str = DEFAULT_ADMIN_LEVEL,
-    api_url: str = DEFAULT_OVERPASS_URL,
+    api_url: str | None = None,
     timeout: int = REQUEST_TIMEOUT_SECONDS,
     max_retries: int = MAX_RETRIES,
+    bbox_query: bool = False,
 ) -> dict[str, Any]:
-    """Collect raw Overpass records restricted to the target city."""
-    query = build_overpass_query(city, bbox=bbox, admin_level=admin_level)
-    try:
-        payload = fetch_overpass(
-            query,
-            api_url=api_url,
-            timeout=timeout,
-            max_retries=max_retries,
-        )
+    """Collect raw Overpass records restricted to the target city.
+
+    Por padrão o Overpass usa o limite oficial do município: o bbox de Porto Alegre inclui parte
+    de Canoas e outras cidades vizinhas. O bbox fica para o fallback Nominatim e para --bbox.
+    """
+    query = build_overpass_query(city, bbox=bbox if bbox_query else None, admin_level=admin_level)
+    errors: list[str] = []
+    payload = None
+    for effective_url in ((api_url,) if api_url else OVERPASS_MIRRORS):
+        try:
+            payload = fetch_overpass(
+                query,
+                api_url=effective_url,
+                timeout=timeout,
+                max_retries=max_retries,
+            )
+            break
+        except RuntimeError as error:
+            errors.append(f"{effective_url}: {error}")
+    if payload is not None:
         elements = payload["elements"]
         effective_source = "overpass"
-        effective_url = api_url
         fallback_used = False
-    except RuntimeError as overpass_error:
+    else:
+        overpass_error = "; ".join(errors)
         elements, effective_source = fetch_nominatim_fallback(
             bbox=bbox,
             city=city,
@@ -246,6 +263,7 @@ def collect_city(
             "estado": state,
             "admin_level": admin_level,
             "bounding_box": list(bbox) if bbox is not None else None,
+            "recorte": "bbox" if bbox_query or fallback_used else "municipio",
             "coletado_em": datetime.now(timezone.utc).isoformat(),
             "query_overpass": query,
             "fonte_coleta": effective_source,
@@ -262,7 +280,7 @@ def main() -> None:
     parser.add_argument("--city", default=DEFAULT_CITY, help="Município (padrão: Porto Alegre)")
     parser.add_argument("--state", default=DEFAULT_STATE, help="UF (padrão: RS)")
     parser.add_argument("--admin-level", default=DEFAULT_ADMIN_LEVEL)
-    parser.add_argument("--api-url", default=DEFAULT_OVERPASS_URL)
+    parser.add_argument("--api-url", default=None, help="URL do Overpass (padrão: tenta os espelhos conhecidos)")
     parser.add_argument("--bbox", help="BBox opcional: sul,oeste,norte,leste")
     parser.add_argument("--timeout", type=int, default=REQUEST_TIMEOUT_SECONDS)
     parser.add_argument("--max-retries", type=int, default=MAX_RETRIES)
@@ -294,6 +312,7 @@ def main() -> None:
         api_url=args.api_url,
         timeout=args.timeout,
         max_retries=args.max_retries,
+        bbox_query=bool(args.bbox),
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(

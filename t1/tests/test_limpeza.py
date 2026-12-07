@@ -361,3 +361,30 @@ def test_places_outside_collected_city_go_to_review():
     })
     assert [row["id_origem"] for row in valid] == ["1"]
     assert all("coordenadas fora da cidade coletada" in row["_erros_validacao"] for row in rejected)
+
+
+def test_osm_area_uses_center_coordinates():
+    row = normalize_one(
+        {
+            "type": "way",
+            "id": 34414157,
+            "center": {"lat": -30.0517188, "lon": -51.1763901},
+            "tags": {"name": "Jardim Botânico", "leisure": "garden", "addr:street": "Rua Salvador França"},
+        },
+        "osm",
+    )
+    assert row is not None
+    assert (row["latitude"], row["longitude"]) == (-30.0517188, -51.1763901)
+    assert row["id_origem"] == "way/34414157"
+    assert row["categoria"] == "parque"
+
+
+def test_missing_address_is_flagged_instead_of_rejected():
+    row = normalize_one(
+        {"type": "way", "id": 5, "center": {"lat": -30.03, "lon": -51.21},
+         "tags": {"name": "Praça Sem Rua", "leisure": "park"}},
+        "osm",
+    )
+    assert row["endereco"] == "Endereço não informado"
+    assert "endereco=nao_informado_na_fonte" in row["tags_extras"]
+    assert not validate({**row, "atualizado_em": "2026-12-01T10:00:00+00:00"})

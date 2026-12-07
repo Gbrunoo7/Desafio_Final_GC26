@@ -8,6 +8,7 @@ import asyncio
 import json
 import re
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Protocol
 
@@ -15,10 +16,14 @@ import httpx
 
 from app.config import REPO_ROOT, settings
 from app.schemas import ItineraryRequest, Location, Place
-from app.services.itinerary import calculate_totals, distance_between
+from app.services.itinerary import calculate_totals, distance_between, matches_preferences
 
 PROMPT_PATH = REPO_ROOT / "prompts" / "itinerario_v2.md"
 MAX_AI_CANDIDATES = 30
+# Com os dados reais, os 30 mais próximos do centro eram só praças, cafés e restaurantes:
+# um pedido de teatro chegava à IA sem nenhum teatro. A lista garante variedade.
+MAX_AI_PREFERRED = 12
+MAX_AI_PER_CATEGORY = 6
 # Roteiro "completo": a IA deve tentar pelo menos esse número de paradas.
 MIN_AI_STOPS = 3
 # 503 = modelo sobrecarregado, costuma passar em instantes. Repete uma vez, só se o primeiro
@@ -108,9 +113,32 @@ def load_prompt_template(path: Path = PROMPT_PATH) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def shortlist(candidates: list[Place], origin: Location) -> list[Place]:
-    """Limita o prompt aos candidatos mais próximos do usuário."""
-    return sorted(candidates, key=lambda place: distance_between(origin, place))[:MAX_AI_CANDIDATES]
+def shortlist(
+    candidates: list[Place], origin: Location, preferences: list[str] | None = None
+) -> list[Place]:
+    """Limita o prompt a MAX_AI_CANDIDATES lugares próximos, com variedade.
+
+    1. Os mais próximos que combinam com as preferências (até MAX_AI_PREFERRED).
+    2. Os mais próximos, com no máximo MAX_AI_PER_CATEGORY por categoria.
+    3. Se ainda sobrar espaço (poucas categorias), os mais próximos restantes.
+    """
+    ordered = sorted(candidates, key=lambda place: distance_between(origin, place))
+    chosen: dict[str, Place] = {}
+    preferred = [place for place in ordered if matches_preferences(place, preferences or [])]
+    for place in preferred[:MAX_AI_PREFERRED]:
+        chosen[place.id_origem] = place
+    per_category = Counter(place.categoria for place in chosen.values())
+    for place in ordered:
+        if len(chosen) >= MAX_AI_CANDIDATES:
+            break
+        if place.id_origem not in chosen and per_category[place.categoria] < MAX_AI_PER_CATEGORY:
+            chosen[place.id_origem] = place
+            per_category[place.categoria] += 1
+    for place in ordered:
+        if len(chosen) >= MAX_AI_CANDIDATES:
+            break
+        chosen.setdefault(place.id_origem, place)
+    return sorted(chosen.values(), key=lambda place: distance_between(origin, place))
 
 
 def candidate_summary(place: Place, origin: Location) -> dict:
@@ -208,8 +236,9 @@ async def select_with_ai(
     weather: dict,
     candidates: list[Place],
     liked: list[Place],
+    preferences: list[str] | None = None,
 ) -> list[dict]:
-    allowed = shortlist(candidates, request.location)
+    allowed = shortlist(candidates, request.location, preferences or request.preferences)
     prompt = build_prompt(request, weather, allowed, liked)
     try:
         text = await llm.complete(prompt)

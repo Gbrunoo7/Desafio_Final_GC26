@@ -73,7 +73,7 @@ async def create_itinerary(
     method = SelectionMethod.regras
     if llm is not None:
         try:
-            chosen = await select_with_ai(llm, request, weather, eligible, liked)
+            chosen = await select_with_ai(llm, request, weather, eligible, liked, preferences)
             groups = group_same_venue([(item["place"], item["justification"]) for item in chosen])
             method = SelectionMethod.ia
         except (AISelectionError, AIUnavailableError) as error:

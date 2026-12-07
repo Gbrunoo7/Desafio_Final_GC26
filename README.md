@@ -145,6 +145,8 @@ O arquivo [`render.yaml`](render.yaml) descreve o serviço (plano gratuito). No 
 
 API publicada: **https://itinerarios-api-e7l1.onrender.com** (documentação interativa em [`/docs`](https://itinerarios-api-e7l1.onrender.com/docs)).
 
+Guias: [colocar o Supabase oficial no ar](docs/guia-supabase.md) e [roteiro da demonstração](docs/roteiro-demo.md).
+
 No app, use essa URL: `flutter run --dart-define=API_BASE_URL=https://itinerarios-api-e7l1.onrender.com`. O app web (GitHub Pages) e o APK já são compilados com ela pela variável `API_BASE_URL` do repositório (Settings → Secrets and variables → Actions → Variables); sem a variável, saem em modo simulado.
 
 ## Executar o aplicativo mobile (Flutter / Android via USB)

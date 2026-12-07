@@ -80,11 +80,10 @@ class SupabaseWriter:
             raise ValueError("SUPABASE_URL deve usar https")
         self.base = f"{url.rstrip('/')}/rest/v1/{table}"
         self.timeout = timeout
-        self.headers = {
-            "apikey": service_key,
-            "Authorization": f"Bearer {service_key}",
-            "Content-Type": "application/json",
-        }
+        # Chave legada (JWT "eyJ...") vai também como Bearer; a nova (sb_secret_...) só em apikey.
+        self.headers = {"apikey": service_key, "Content-Type": "application/json"}
+        if service_key.startswith("eyJ"):
+            self.headers["Authorization"] = f"Bearer {service_key}"
 
     def _send(self, method: str, url: str, body: Any, prefer: str) -> None:
         request = Request(

@@ -157,3 +157,10 @@ def test_inactive_event_never_reaches_the_itinerary(monkeypatch, tmp_path):
 
     ids = [p["id_origem"] for s in body["stops"] for p in [s["place"], *s["same_venue"]]]
     assert ids == ["ativo"]
+
+
+def test_supabase_auth_headers_support_legacy_and_new_keys():
+    from app.services.supabase import auth_headers
+
+    assert auth_headers("eyJhbGciOi") == {"apikey": "eyJhbGciOi", "Authorization": "Bearer eyJhbGciOi"}
+    assert auth_headers("sb_publishable_xyz") == {"apikey": "sb_publishable_xyz"}
