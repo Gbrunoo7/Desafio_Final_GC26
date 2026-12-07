@@ -1,5 +1,23 @@
 <h1 align="center"> <span style="color:blue">DESAFIO FINAL GC 26</span> — Itinerários Personalizados</h1>
 
+<p align="center">
+  <a href="https://github.com/Gbrunoo7/Desafio_Final_GC26/actions/workflows/ci.yml">
+    <img src="https://github.com/Gbrunoo7/Desafio_Final_GC26/actions/workflows/ci.yml/badge.svg?branch=main" alt="Testes">
+  </a>
+  <a href="https://github.com/Gbrunoo7/Desafio_Final_GC26/actions/workflows/deploy-mobile.yml">
+    <img src="https://github.com/Gbrunoo7/Desafio_Final_GC26/actions/workflows/deploy-mobile.yml/badge.svg?branch=main" alt="Deploy Mobile">
+  </a>
+  <a href="https://github.com/Gbrunoo7/Desafio_Final_GC26/actions/workflows/pipeline-dados.yml">
+    <img src="https://github.com/Gbrunoo7/Desafio_Final_GC26/actions/workflows/pipeline-dados.yml/badge.svg?branch=main" alt="Pipeline de dados">
+  </a>
+  <a href="https://gbrunoo7.github.io/Desafio_Final_GC26/">
+    <img src="https://img.shields.io/badge/App_Web-Abrir_Demo-E84060?style=flat&logo=flutter&logoColor=white" alt="Abrir App Web">
+  </a>
+  <a href="https://github.com/Gbrunoo7/Desafio_Final_GC26/releases/tag/latest-apk">
+    <img src="https://img.shields.io/badge/Android-Baixar_APK-50C4C2?style=flat&logo=android&logoColor=202020" alt="Baixar APK">
+  </a>
+</p>
+
 <p align="left-center">
   <img src="./assets/iadados.png" width="250">
   <img src="./assets/caldeira.png" width="200">
