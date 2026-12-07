@@ -672,7 +672,8 @@ class _ItineraryScreenState extends State<ItineraryScreen>
                   child: LinearProgressIndicator(
                     value: progress,
                     minHeight: 4,
-                    backgroundColor: AppTheme.cardBorder,
+                    // cardBorder tem a mesma cor de primary: a barra parecia sempre cheia.
+                    backgroundColor: AppTheme.primary.withValues(alpha: .12),
                     color: nextIdx == null
                         ? AppTheme.accent
                         : AppTheme.primary,

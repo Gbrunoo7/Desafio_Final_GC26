@@ -1,3 +1,5 @@
+import 'place_tags.dart';
+
 class LocationPoint {
   const LocationPoint({
     required this.latitude,
@@ -126,6 +128,10 @@ class Place {
   final String? descricao;
   final String? linkOrigem;
   final List<String> tagsExtras;
+
+  /// Tags para exibir: só as úteis ao passeio, em português (ver place_tags.dart).
+  List<String> get tagsVisiveis =>
+      displayTags(tagsExtras, exclude: acessibilidade.outrosItens);
 
   bool get isEvent => tipo == 'evento';
 
