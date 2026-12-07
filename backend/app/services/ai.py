@@ -4,8 +4,10 @@ Provedor: Google Gemini (API REST `generateContent`), ativado por `AI_API_KEY`.
 Sem chave, ou se a resposta for rejeitada, o roteiro é montado por regras.
 """
 
+import asyncio
 import json
 import re
+import time
 from pathlib import Path
 from typing import Protocol
 
@@ -19,6 +21,10 @@ PROMPT_PATH = REPO_ROOT / "prompts" / "itinerario_v2.md"
 MAX_AI_CANDIDATES = 30
 # Roteiro "completo": a IA deve tentar pelo menos esse número de paradas.
 MIN_AI_STOPS = 3
+# 503 = modelo sobrecarregado, costuma passar em instantes. Repete uma vez, só se o primeiro
+# 503 chegou rápido, para a soma das tentativas caber no timeout do app.
+RETRY_STATUS = 503
+RETRY_DELAY_SECONDS = 0.5
 
 
 class LLMClient(Protocol):
@@ -51,6 +57,12 @@ class GeminiClient:
         self.timeout = timeout
         self.client = client
 
+    async def _post(self, body: dict, headers: dict, timeout: float) -> httpx.Response:
+        if self.client is None:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                return await client.post(self.url, json=body, headers=headers)
+        return await self.client.post(self.url, json=body, headers=headers, timeout=timeout)
+
     async def complete(self, prompt: str) -> str:
         body = {
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
@@ -60,11 +72,12 @@ class GeminiClient:
             body["generationConfig"]["thinkingConfig"] = {"thinkingBudget": self.thinking_budget}
         # A chave vai no cabeçalho, nunca na URL (não aparece em logs de acesso).
         headers = {"x-goog-api-key": self.api_key}
-        if self.client is None:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.post(self.url, json=body, headers=headers)
-        else:
-            response = await self.client.post(self.url, json=body, headers=headers, timeout=self.timeout)
+        started = time.monotonic()
+        response = await self._post(body, headers, self.timeout)
+        remaining = self.timeout - (time.monotonic() - started) - RETRY_DELAY_SECONDS
+        if response.status_code == RETRY_STATUS and remaining >= self.timeout / 2:
+            await asyncio.sleep(RETRY_DELAY_SECONDS)
+            response = await self._post(body, headers, remaining)
         response.raise_for_status()
         data = response.json()
         try:
@@ -201,7 +214,10 @@ async def select_with_ai(
     try:
         text = await llm.complete(prompt)
     except Exception as error:  # qualquer falha do provedor vira fallback controlado
-        raise AIUnavailableError("provedor de IA indisponível") from error
+        # Só o tipo e o status HTTP vão para o log (nunca a URL ou o corpo da resposta).
+        status_code = getattr(getattr(error, "response", None), "status_code", None)
+        cause = type(error).__name__ + (f" HTTP {status_code}" if status_code else "")
+        raise AIUnavailableError(f"provedor de IA indisponível: {cause}") from error
 
     selected = validate_ai_selection(parse_ai_json(text), allowed, request.max_stops)
     total_cost, _ = calculate_totals([item["place"] for item in selected])

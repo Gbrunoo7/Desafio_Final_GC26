@@ -193,6 +193,71 @@ def filter_candidates(
     ]
 
 
+def explain_no_candidates(
+    candidates: list[Place],
+    request: ItineraryRequest,
+    *,
+    bad_weather: bool = False,
+) -> str:
+    """Diz qual filtro esvaziou a lista, para o app sugerir o que afrouxar.
+
+    Os filtros são aplicados um a um; o que zera a lista é o motivo. Se um filtro anterior
+    tirou lugares que passariam nesse, ele é citado também (ex.: chuva tirou os parques gratuitos).
+    """
+    budget_text = f"{request.budget:.2f}".replace(".", ",")
+    # (filtro, mensagem quando ele zera a lista, complemento quando ele tirou opções que serviriam)
+    steps = [
+        (
+            lambda place: place.ativo,
+            "Ainda não há lugares disponíveis. Tente novamente mais tarde.",
+            None,
+        ),
+        (
+            lambda place: place.id_origem not in request.feedback_rejeitados,
+            "Todos os lugares disponíveis estão entre os que você marcou como \"não gostei\".",
+            "Os lugares que você marcou como \"não gostei\" também ficaram de fora.",
+        ),
+        (
+            lambda place: not request.accessible or is_accessible(place),
+            "Nenhum lugar com acessibilidade comprovada atende a esse pedido. "
+            "Tente outra combinação de preferências.",
+            "Lugares sem acessibilidade comprovada também ficaram de fora.",
+        ),
+        (
+            lambda place: not bad_weather or place.ambiente != Environment.aberto,
+            "Com a previsão de chuva, só sobraram lugares ao ar livre. Tente outra data.",
+            "Com a previsão de chuva para essa data, os lugares ao ar livre também ficaram de fora.",
+        ),
+        (
+            lambda place: is_open_on(place, request.date) and is_event_on(place, request.date),
+            "Nenhum lugar abre na data escolhida. Tente outra data.",
+            "Lugares fechados nessa data também ficaram de fora.",
+        ),
+        (
+            lambda place: fits_budget(place, request.budget),
+            "Nenhum lugar com entrada gratuita confirmada atende a esse pedido. "
+            "Aumente o orçamento para incluir lugares com preço não informado."
+            if request.budget <= 0
+            else f"Nenhum lugar cabe no orçamento de R$ {budget_text}. Aumente o orçamento.",
+            None,
+        ),
+    ]
+    remaining = list(candidates)
+    removed_by: list[tuple[list[Place], str | None]] = []
+    for keep, message, hint in steps:
+        kept = [place for place in remaining if keep(place)]
+        if not kept:
+            hints = [
+                earlier_hint
+                for removed, earlier_hint in removed_by
+                if earlier_hint and any(keep(place) for place in removed)
+            ]
+            return " ".join([message, *hints])
+        removed_by.append(([place for place in remaining if not keep(place)], hint))
+        remaining = kept
+    return "Nenhum lugar atende aos filtros informados."
+
+
 # ---------------------------------------------------------------- preferências
 
 

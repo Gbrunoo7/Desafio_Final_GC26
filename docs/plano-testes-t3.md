@@ -40,6 +40,9 @@ Todos rodam sem rede: `tests/conftest.py` substitui fonte de dados, clima e IA.
 - Falha da IA configurada gera aviso em `notes`; sem IA configurada, não. ✅
 - CORS: preflight e requisição simples recebem `Access-Control-Allow-Origin`. ✅
 - Contrato com o app Flutter: payload com `null` explícito, todos os transportes, troca reenviando `stops` como vieram e `detail` nos erros (`test_mobile_contract.py`). ✅
+- Sem candidatos, o `404` diz qual filtro esvaziou a lista (não gostei, acessibilidade, chuva, data, orçamento) e cita um filtro anterior que tirou opções que serviriam, como chuva que tirou os parques gratuitos (`test_empty_reason.py`). ✅
+- Cliente Gemini: `503` (modelo sobrecarregado) é repetido uma vez se ainda couber no timeout; `429` (cota) não é repetido. ✅
+- Dados reais do T1 carregam inteiros (nenhum registro fora do contrato) e passam nos 10 cenários sem violação (`test_validar_roteiros.py`). ✅
 
 ## Validação de qualidade dos roteiros (T1-05)
 
@@ -60,10 +63,24 @@ cd backend
 
 O lado do app tem testes próprios (`cd mobile && flutter test`), executados no job `mobile` do CI.
 
+## Dados reais (07/12/2026)
+
+Coleta real (72 espaços do Mapa da Cultura e 114 locais do OSM via fallback Nominatim, porque o
+Overpass respondia 502) limpa pelo T1: 172 lugares no contrato e 14 em revisão (coordenadas `0,0`
+ou fora de Porto Alegre). Antes das correções do T1/T2 desta data, a limpeza aprovava 0 de 152
+(faltava `ambiente`, e o OSM vinha sem endereço) e o arquivo versionado tinha só espaços culturais.
+
+- **Regras:** 9 dos 10 cenários geram roteiro, nenhum com violação. O cenário "acessível + chuva +
+  gratuito" fica sem lugar porque nenhum espaço coberto tem preço gratuito confirmado nas fontes.
+- **Gemini:** 7 a 9 dos 9 cenários possíveis escolhidos pela IA, conforme a execução. As falhas
+  foram `503` (sobrecarga, agora repetido uma vez) e `ReadTimeout` acima de 8 s. Em todas, o
+  roteiro foi montado pelas regras e o aviso apareceu em `notes`.
+- **Lacunas na fonte:** 85% dos lugares sem preço (só parques e praças são gratuitos), 77% sem
+  acessibilidade comprovada e nenhum evento vigente no Mapa da Cultura na data da coleta.
+
 ## Pendente
 
-- Teste contra o Supabase oficial (após o T2 publicar a tabela).
-- Cenários com dados reais limpos, após a EDA do T1.
+- Teste contra o Supabase oficial (depende de o T2 rodar o schema e cadastrar os secrets do pipeline).
 
 ## Testes de apoio aos roteiros da IA
 

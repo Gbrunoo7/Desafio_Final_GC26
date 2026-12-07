@@ -18,11 +18,15 @@ services:
         - backend/**
         - prompts/**
         - data/**
+        - t1/processed/lugares_padronizados.json
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.7"
       - key: DATA_SOURCE
         value: auto
+      # Sem Supabase configurado, usa os dados reais limpos pelo T1 (não o arquivo de exemplo).
+      - key: LOCAL_DATA_PATH
+        value: t1/processed/lugares_padronizados.json
       - key: SUPABASE_TABLE
         value: lugares
       - key: SUPABASE_URL

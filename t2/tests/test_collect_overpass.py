@@ -96,3 +96,29 @@ def test_collect_city_uses_nominatim_when_overpass_fails():
     assert result["metadata"]["fonte_coleta"] == "nominatim"
     assert result["metadata"]["fallback_nominatim"] is True
     fallback.assert_called_once()
+
+
+def test_nominatim_fallback_keeps_real_osm_tags_and_drops_parking():
+    from t2.collect_overpass import fetch_nominatim_fallback
+
+    records = [
+        {"osm_type": "way", "osm_id": 1, "lat": "-30.02", "lon": "-51.19", "category": "leisure",
+         "type": "park", "name": "Parque Moinhos de Vento", "display_name": "Parque, Porto Alegre",
+         "extratags": {"tourism": "attraction"}},
+        {"osm_type": "way", "osm_id": 2, "lat": "-30.02", "lon": "-51.19", "category": "amenity",
+         "type": "parking", "name": "Estacionamento Tchê Park", "display_name": "Estacionamento"},
+        {"osm_type": "node", "osm_id": 3, "lat": "-30.03", "lon": "-51.21", "category": "shop",
+         "type": "coffee", "name": "Loja de café", "display_name": "Loja"},
+        {"osm_type": "node", "osm_id": 4, "lat": "-30.03", "lon": "-51.21", "category": "amenity",
+         "type": "cafe", "name": "Café", "display_name": "Café, Porto Alegre"},
+    ]
+    with patch("t2.collect_overpass.urlopen", side_effect=lambda *a, **k: mock_response(records)), \
+            patch("t2.collect_overpass.time.sleep"):
+        elements, source = fetch_nominatim_fallback(bbox=PORTO_ALEGRE_BBOX, city="Porto Alegre")
+
+    assert source == "nominatim"
+    by_id = {element["id"]: element for element in elements}
+    assert set(by_id) == {1, 4}
+    assert by_id[1]["tags"] == {"tourism": "attraction", "name": "Parque Moinhos de Vento", "leisure": "park"}
+    assert by_id[4]["tags"]["amenity"] == "cafe"
+    assert "leisure" not in by_id[4]["tags"]

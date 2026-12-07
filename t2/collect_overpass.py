@@ -22,6 +22,12 @@ MAX_RETRIES = 3
 RETRY_DELAY_SECONDS = 2
 
 PORTO_ALEGRE_BBOX = (-30.2576, -51.3000, -29.9050, -51.0100)
+# Mesmos tipos da consulta Overpass; o fallback descarta o resto (ex.: estacionamentos "Park").
+AMENITY_VALUES = ("restaurant", "cafe", "fast_food", "food_court", "bar", "pub")
+LEISURE_VALUES = ("park", "garden", "playground", "picnic_site", "nature_reserve")
+ALLOWED_OSM_TAGS = {("amenity", value) for value in AMENITY_VALUES} | {
+    ("leisure", value) for value in LEISURE_VALUES
+}
 DEFAULT_NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 
 
@@ -31,7 +37,7 @@ def build_overpass_query(
     admin_level: str = DEFAULT_ADMIN_LEVEL,
 ) -> str:
     """Build a bounded Overpass query for leisure and food locations."""
-    amenity_values = ("restaurant", "cafe", "fast_food", "food_court", "bar", "pub")
+    amenity_values = AMENITY_VALUES
 
     if bbox is not None:
         south, west, north, east = bbox
@@ -124,7 +130,10 @@ def fetch_nominatim_fallback(
 
     south, west, north, east = bbox
     viewbox = f"{west},{north},{east},{south}"
-    queries = (("cafe", "cafe"), ("restaurant", "restaurant"), ("park", "park"), ("leisure", "leisure"))
+    queries = (
+        ("cafe", "cafe"), ("restaurant", "restaurant"), ("bar", "bar"),
+        ("parque", "park"), ("praça", "park"), ("park", "park"),
+    )
     elements: list[dict[str, Any]] = []
 
     for index, (query_text, category) in enumerate(queries):
@@ -161,11 +170,14 @@ def fetch_nominatim_fallback(
             if not (south <= lat <= north and west <= lon <= east):
                 continue
 
+            # jsonv2 traz a tag OSM real em category (chave) e type (valor).
+            osm_tag = (record.get("category"), record.get("type"))
+            if osm_tag not in ALLOWED_OSM_TAGS:
+                continue
             tags = dict(record.get("extratags") or {})
             tags.update({
                 "name": record.get("name") or record.get("display_name") or "",
-                "amenity": record.get("type") if category in ("cafe", "restaurant") else "",
-                "leisure": category if category in ("park", "leisure") else "",
+                osm_tag[0]: osm_tag[1],
             })
             elements.append({
                 "type": record.get("osm_type") or "nominatim",

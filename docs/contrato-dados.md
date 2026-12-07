@@ -39,7 +39,9 @@ A tabela correspondente, com as travas do contrato, está em [`t2/supabase/schem
 - Remover registros sem nome ou coordenadas válidas.
 - Limpar HTML em textos.
 - Padronizar enums e textos úteis.
-- Preencher ausências sem inventar fatos.
+- Preencher ausências sem inventar fatos. Exceções documentadas (regras padrão do MVP), sempre
+  marcadas em `tags_extras`: `ambiente` pela categoria (`ambiente_inferido=categoria`) e parques e
+  praças como gratuitos (`custo_inferido=espaco_publico`).
 - Informações extras devem ir para `tags_extras`.
 
 ## Regras do T2

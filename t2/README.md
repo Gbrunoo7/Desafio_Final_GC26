@@ -20,8 +20,10 @@ t2/
 - [x] Coleta do Mapa da Cultura.
 - [x] Schema do Supabase com travas de contrato.
 - [x] Coleta do Overpass/OpenStreetMap (cafeterias, parques, restaurantes, lazer).
-- [ ] Upsert por `(fonte, id_origem)` e inativação de eventos vencidos.
-- [ ] Ligar coleta → limpeza (T1) → upsert no [pipeline diário](../.github/workflows/pipeline-dados.yml).
+- [x] Upsert por `(fonte, id_origem)` e inativação de eventos vencidos ([`upsert_supabase.py`](upsert_supabase.py)).
+- [x] Ligar coleta → limpeza (T1) → upsert no [pipeline diário](../.github/workflows/pipeline-dados.yml).
+- [ ] Rodar `supabase/schema.sql` no projeto oficial e cadastrar os secrets `SUPABASE_URL` e
+  `SUPABASE_SERVICE_ROLE_KEY` no GitHub (sem eles, o pipeline coleta e limpa, mas pula o upsert).
 
 ## Banco
 
@@ -75,7 +77,19 @@ python t2/collect_overpass.py
 
 Por padrão, salva em `t2/raw/openstreetmap_porto_alegre.json`. Um recorte personalizado pode ser informado com `--bbox sul,oeste,norte,leste`.
 
-Quando o Overpass público está indisponível ou sobrecarregado, o coletor usa automaticamente o fallback Nominatim da API oficial do OpenStreetMap, deduplica os resultados por tipo e ID OSM e registra a fonte efetiva nos metadados. Na validação realizada em 4 de dezembro de 2026, a extração fallback retornou 80 locais dentro do bbox de Porto Alegre.
+Quando o Overpass público está indisponível ou sobrecarregado, o coletor usa automaticamente o fallback Nominatim da API oficial do OpenStreetMap, deduplica os resultados por tipo e ID OSM e registra a fonte efetiva nos metadados. O fallback guarda a tag OSM real de cada resultado (`category`/`type` do Nominatim) e descarta o que não está entre os tipos da consulta Overpass. Antes, a busca por "park" trazia estacionamentos ("Safe Park", "Estacionamento Tchê Park") marcados como parque. Em 7 de dezembro de 2026, com o Overpass respondendo HTTP 502, o fallback retornou 114 locais (cafés, restaurantes, bares, pubs, lanchonetes e parques).
+
+## Upsert no Supabase
+
+```bash
+python t2/upsert_supabase.py --dry-run   # só conta o que seria enviado
+SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... python t2/upsert_supabase.py
+```
+
+Lê `t1/processed/lugares_padronizados.json`, mantém só as colunas do contrato, grava
+`atualizado_em` com o horário da sincronização e faz upsert em lotes por `(fonte, id_origem)`.
+Eventos com fim (ou início, sem fim) no passado vão com `ativo = false`, e os que já estão no banco
+e venceram desde a última execução também são inativados.
 
 ## Testes
 

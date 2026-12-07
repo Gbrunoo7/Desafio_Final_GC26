@@ -14,8 +14,23 @@ DURACAO_POR_CATEGORIA = {
     "parque": 90, "praca": 45, "museu": 120, "galeria": 60,
     "centro cultural": 90, "teatro": 150, "cinema": 150,
     "biblioteca": 60, "restaurante": 75, "cafeteria": 45, "bar": 90,
+    "espaco cultural": 60,
 }
 DURACAO_PADRAO_MIN = 60
+# Regra padrão do MVP: sem evidência na fonte, o ambiente vem da categoria. O registro
+# recebe a tag "ambiente_inferido=categoria" para distinguir dado da fonte de regra.
+AMBIENTE_POR_CATEGORIA = {
+    "parque": "aberto", "praca": "aberto",
+    "museu": "fechado", "galeria": "fechado", "centro cultural": "fechado",
+    "teatro": "fechado", "cinema": "fechado", "biblioteca": "fechado",
+    "restaurante": "fechado", "cafeteria": "fechado", "bar": "fechado",
+}
+AMBIENTE_PADRAO = "misto"
+# Parques e praças públicos não cobram entrada; marcado com "custo_inferido=espaco_publico".
+CATEGORIAS_GRATUITAS = {"parque", "praca"}
+# Recorte de Porto Alegre usado pelo T2 (sul, oeste, norte, leste), com folga de ~2 km.
+PORTO_ALEGRE_BBOX = (-30.2576, -51.3000, -29.9050, -51.0100)
+BBOX_FOLGA = 0.02
 AMBIENTES = {"aberto", "fechado", "misto"}
 CUSTOS = {"gratis", "pago", "nao_informado"}
 SELLOS = {"confirmada", "parcial", "nao_informada"}
@@ -102,6 +117,14 @@ def canonical_env(value: Any, tags: dict) -> str | None:
     if norm(tags.get("leisure")) in {"park", "garden", "playground", "nature_reserve"}:
         return "aberto"
     return None
+
+def inferred_env(category: str) -> str:
+    return AMBIENTE_POR_CATEGORIA.get(category, AMBIENTE_PADRAO)
+
+def inside_bbox(lat: float, lon: float, bbox: tuple[float, float, float, float]) -> bool:
+    south, west, north, east = bbox
+    return (south - BBOX_FOLGA <= lat <= north + BBOX_FOLGA
+            and west - BBOX_FOLGA <= lon <= east + BBOX_FOLGA)
 
 def canonical_cost(value: Any, price: Any) -> tuple[str, float | None]:
     text = norm(value)
@@ -198,6 +221,8 @@ def canonical_category(raw_category: Any) -> str:
         ("nature reserve", "parque"), ("parque", "parque"), ("praca", "praca"),
         ("restaurant", "restaurante"), ("fast food", "restaurante"),
         ("food court", "restaurante"), ("restaurante", "restaurante"),
+        ("pontos e pontoes de cultura", "centro cultural"), ("ponto de cultura", "centro cultural"),
+        ("espaco multiuso", "centro cultural"),
         ("coffee shop", "cafeteria"), ("cafe", "cafeteria"),
         ("cafeteria", "cafeteria"), ("pub", "bar"), ("bar", "bar"),
     )
@@ -205,6 +230,17 @@ def canonical_category(raw_category: Any) -> str:
         if term in normalized:
             return category
     return "nao_classificado"
+
+def mapa_category(record: dict) -> str:
+    """Tipo do espaço primeiro, depois as áreas de atuação; sem match, é um espaço cultural."""
+    for key in ("category", "type", "terms"):
+        value = record.get(key)
+        if value in (None, "", {}, []):
+            continue
+        category = canonical_category(value.get("area") if key == "terms" and isinstance(value, dict) else value)
+        if category != "nao_classificado":
+            return category
+    return "espaco cultural"
 
 def source_records(payload: dict, source: str) -> list[dict]:
     if source == "mapa":
@@ -246,8 +282,16 @@ def normalize_one(raw: dict, source: str) -> dict | None:
         lat, lon = coords(raw, source)
         ident = first(raw, "id", default=(raw.get("properties") or {}).get("id"))
         osm_type = raw.get("type") or "feature"
-        category = first(props, "category", "tourism", "leisure", "amenity", "historic", default="nao_classificado")
-        address = osm_address(props)
+        # A primeira tag com categoria conhecida vence (ex.: leisure=park além de tourism=attraction).
+        category = next(
+            (
+                mapped for key in ("category", "tourism", "leisure", "amenity", "historic")
+                if props.get(key) and (mapped := canonical_category(props[key])) != "nao_classificado"
+            ),
+            canonical_category(raw.get("nominatim_category") or "nao_classificado"),
+        )
+        # O fallback Nominatim do T2 traz o endereço só em display_name.
+        address = osm_address(props) or clean_text(raw.get("display_name") or "")
         env_value = first(props, "environment", "ambiente")
         cost_value = first(props, "fee", "charge")
         price = first(props, "price")
@@ -260,7 +304,7 @@ def normalize_one(raw: dict, source: str) -> dict | None:
         lat, lon = coords(raw, source)
         ident = raw.get("id")
         osm_type = ""
-        category = first(raw, "category", "terms", "type", default="nao_classificado")
+        category = mapa_category(raw)
         address = mapa_address(raw)
         env_value = first(raw, "ambiente", "environment")
         cost_value = first(raw, "custo_tipo", "price")
@@ -270,9 +314,11 @@ def normalize_one(raw: dict, source: str) -> dict | None:
     name = clean_text(name)
     if not name or not valid_coords(lat, lon):
         return None
-    category = canonical_category(category)
     environment = canonical_env(env_value, tags)
     cost_type, amount = canonical_cost(cost_value, price)
+    cost_inferred = False
+    if cost_type == "nao_informado" and category in CATEGORIAS_GRATUITAS:
+        cost_type, amount, cost_inferred = "gratis", 0.0, True
     acc = accessibility(props, tags)
     extras = list(acc["outros_itens"])
     if source == "osm":
@@ -303,7 +349,10 @@ def normalize_one(raw: dict, source: str) -> dict | None:
             if value not in (None, ""):
                 extras.append(f"{key.lower()}={clean_text(value)}")
     if environment is None:
-        extras.append("ambiente=nao_informado_na_fonte")
+        environment = inferred_env(category)
+        extras.append("ambiente_inferido=categoria")
+    if cost_inferred:
+        extras.append("custo_inferido=espaco_publico")
     duration, duration_reference = category_duration(category)
     extras.append(f"duracao_media_referencia={duration_reference}")
     extras = list(dict.fromkeys(extras))
@@ -375,7 +424,8 @@ def normalize_event(event: dict, occurrence: dict, space: dict | None) -> dict |
         {},
     )
     if environment is None:
-        extras.append("ambiente=nao_informado_na_fonte")
+        environment = inferred_env(mapa_category(space))
+        extras.append("ambiente_inferido=categoria")
     extras.append("duracao_media_referencia=ocorrencia")
 
     cost_type, amount = canonical_cost(price, price)
@@ -450,6 +500,7 @@ def dedupe(records: list[dict]) -> list[dict]:
 def normalize_collection(
     mapa_payload: dict,
     osm_payload: dict | list | None = None,
+    bbox: tuple[float, float, float, float] | None = None,
 ) -> tuple[list[dict], list[dict], dict[str, int]]:
     if not isinstance(mapa_payload, dict):
         raise ValueError("Mapa da Cultura deve ser um objeto JSON")
@@ -503,8 +554,14 @@ def normalize_collection(
     stats["duplicados_removidos"] = len(all_rows) - len(unique_rows)
     valid: list[dict] = []
     rejected: list[dict] = []
+    if bbox is None and isinstance(mapa_metadata, dict) and norm(mapa_metadata.get("cidade")) == "porto alegre":
+        bbox = PORTO_ALEGRE_BBOX
     for row in unique_rows:
         errors = validate(row)
+        if bbox is not None and valid_coords(row["latitude"], row["longitude"]) and not inside_bbox(
+            row["latitude"], row["longitude"], bbox
+        ):
+            errors.append("coordenadas fora da cidade coletada")
         if errors:
             rejected.append({**row, "_erros_validacao": errors})
         else:
