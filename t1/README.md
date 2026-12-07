@@ -52,6 +52,18 @@ não existirem. A coleta OSM é opcional para a análise.
 - Limpar HTML dos textos.
 - Padronizar `ambiente`, `acessibilidade.selo`, `acessibilidade.tem_rampa`, `custo_tipo` e `duracao_media_min`.
 - Preencher ausências sem inventar fatos (usar `nao_informado`/`nao_informada`).
+- `ambiente` é obrigatório e não tem valor "não informado". Sem evidência na fonte, ele vem da
+  categoria (parque/praça → `aberto`; museu, teatro, cinema, biblioteca, café, restaurante, bar →
+  `fechado`; demais → `misto`), com a tag `ambiente_inferido=categoria`.
+- Parques e praças sem informação de preço viram `gratis` (espaço público), com a tag
+  `custo_inferido=espaco_publico`. Uma tarifa explícita na fonte (`fee=yes`) prevalece.
+- Categoria do Mapa da Cultura: tipo do espaço, depois áreas de atuação; sem correspondência,
+  `espaco cultural`. No OSM vale a primeira tag com categoria conhecida.
+- Endereço do OSM: tags `addr:*`, ou `display_name` quando a coleta veio do fallback Nominatim.
+- Registros com coordenadas fora da cidade coletada (ex.: `0,0`) vão para revisão.
+- Áreas do OSM (parques, praças) usam as coordenadas de `center`. Sem endereço na fonte, o campo
+  recebe "Endereço não informado", com a tag `endereco=nao_informado_na_fonte`: o mapa e a
+  navegação usam as coordenadas.
 - Informações extras úteis vão para `tags_extras`.
 - Eventos exigem `agenda_evento` preenchida.
 

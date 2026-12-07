@@ -292,3 +292,99 @@ def test_normalize_collection_deduplicates_missing_ids_by_name_and_coordinates()
     assert len(rejected) == 2
     assert stats["duplicados_removidos"] == 1
     assert all(any("id_origem" in error for error in row["_erros_validacao"]) for row in rejected)
+
+
+def test_environment_without_evidence_uses_category_rule_and_is_tagged():
+    row = normalize_one(
+        {
+            "id": 7,
+            "name": "Teatro X",
+            "location": {"latitude": -30.03, "longitude": -51.22},
+            "endereco": "Rua A",
+            "type": {"id": 2009, "name": "Teatro"},
+        },
+        "mapa",
+    )
+    assert row["categoria"] == "teatro"
+    assert row["ambiente"] == "fechado"
+    assert "ambiente_inferido=categoria" in row["tags_extras"]
+    assert not validate({**row, "atualizado_em": "2026-12-01T10:00:00+00:00"})
+
+
+def test_mapa_category_falls_back_to_area_and_then_to_cultural_space():
+    base = {"id": 8, "name": "Espaço", "location": {"latitude": -30.03, "longitude": -51.22}}
+    with_area = normalize_one({**base, "type": {"id": 2040, "name": "Outros (informar qual)"},
+                               "terms": {"area": ["Cinema"], "tag": ["#portoalegre"]}}, "mapa")
+    without = normalize_one({**base, "terms": {"area": ["Produção Cultural"]}}, "mapa")
+    assert with_area["categoria"] == "cinema"
+    assert without["categoria"] == "espaco cultural"
+    assert without["ambiente"] == "misto"
+
+
+def test_osm_from_nominatim_uses_display_name_and_known_tag():
+    row = normalize_one(
+        {
+            "type": "relation",
+            "id": 1,
+            "lat": -30.02,
+            "lon": -51.20,
+            "tags": {"name": "Parque Moinhos de Vento", "tourism": "attraction", "leisure": "park"},
+            "display_name": "Parque Moinhos de Vento, Porto Alegre, RS",
+        },
+        "osm",
+    )
+    assert row["categoria"] == "parque"
+    assert row["endereco"] == "Parque Moinhos de Vento, Porto Alegre, RS"
+    assert row["custo_tipo"] == "gratis"
+    assert row["valor_estimado"] == 0.0
+    assert "custo_inferido=espaco_publico" in row["tags_extras"]
+
+
+def test_park_with_explicit_fee_is_not_marked_free():
+    row = normalize_one(
+        {"type": "node", "id": 2, "lat": -30.02, "lon": -51.20,
+         "tags": {"name": "Parque pago", "leisure": "park", "fee": "yes", "addr:street": "Rua A"}},
+        "osm",
+    )
+    assert row["custo_tipo"] == "pago"
+    assert "custo_inferido=espaco_publico" not in row["tags_extras"]
+
+
+def test_places_outside_collected_city_go_to_review():
+    def space(ident, lat, lon):
+        return {"id": ident, "name": f"Espaço {ident}", "endereco": "Rua A",
+                "location": {"latitude": lat, "longitude": lon}}
+
+    valid, rejected, _ = normalize_collection({
+        "metadata": {"coletado_em": "2026-12-01T10:00:00+00:00", "cidade": "Porto Alegre"},
+        "spaces": [space(1, -30.03, -51.22), space(2, 0.0, 0.0), space(3, -30.22, -50.36)],
+    })
+    assert [row["id_origem"] for row in valid] == ["1"]
+    assert all("coordenadas fora da cidade coletada" in row["_erros_validacao"] for row in rejected)
+
+
+def test_osm_area_uses_center_coordinates():
+    row = normalize_one(
+        {
+            "type": "way",
+            "id": 34414157,
+            "center": {"lat": -30.0517188, "lon": -51.1763901},
+            "tags": {"name": "Jardim Botânico", "leisure": "garden", "addr:street": "Rua Salvador França"},
+        },
+        "osm",
+    )
+    assert row is not None
+    assert (row["latitude"], row["longitude"]) == (-30.0517188, -51.1763901)
+    assert row["id_origem"] == "way/34414157"
+    assert row["categoria"] == "parque"
+
+
+def test_missing_address_is_flagged_instead_of_rejected():
+    row = normalize_one(
+        {"type": "way", "id": 5, "center": {"lat": -30.03, "lon": -51.21},
+         "tags": {"name": "Praça Sem Rua", "leisure": "park"}},
+        "osm",
+    )
+    assert row["endereco"] == "Endereço não informado"
+    assert "endereco=nao_informado_na_fonte" in row["tags_extras"]
+    assert not validate({**row, "atualizado_em": "2026-12-01T10:00:00+00:00"})

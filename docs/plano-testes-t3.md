@@ -40,6 +40,11 @@ Todos rodam sem rede: `tests/conftest.py` substitui fonte de dados, clima e IA.
 - Falha da IA configurada gera aviso em `notes`; sem IA configurada, não. ✅
 - CORS: preflight e requisição simples recebem `Access-Control-Allow-Origin`. ✅
 - Contrato com o app Flutter: payload com `null` explícito, todos os transportes, troca reenviando `stops` como vieram e `detail` nos erros (`test_mobile_contract.py`). ✅
+- Sem candidatos, o `404` diz qual filtro esvaziou a lista (não gostei, acessibilidade, chuva, data, orçamento) e cita um filtro anterior que tirou opções que serviriam, como chuva que tirou os parques gratuitos (`test_empty_reason.py`). ✅
+- Cliente Gemini: `503` (modelo sobrecarregado) é repetido uma vez se ainda couber no timeout; `429` (cota) não é repetido. ✅
+- Dados reais do T1 carregam inteiros (nenhum registro fora do contrato) e passam nos 10 cenários sem violação (`test_validar_roteiros.py`). ✅
+- Lista enviada à IA: inclui lugares da categoria pedida mesmo longe, limita cada categoria e completa por distância (`test_ai_shortlist.py`). ✅
+- Supabase: chave legada (JWT) vai também como `Bearer`; a nova (`sb_publishable_`/`sb_secret_`) só em `apikey`. ✅
 
 ## Validação de qualidade dos roteiros (T1-05)
 
@@ -60,10 +65,27 @@ cd backend
 
 O lado do app tem testes próprios (`cd mobile && flutter test`), executados no job `mobile` do CI.
 
+## Dados reais (07/12/2026)
+
+Coleta real limpa pelo T1: 72 espaços do Mapa da Cultura e 2.094 locais do OSM (consulta Overpass
+pelo limite do município). Resultado: **1.642 lugares no contrato** (732 parques e praças, 632
+restaurantes, 134 bares, 86 cafés e 58 espaços culturais) e 14 em revisão (coordenadas `0,0` ou
+fora de Porto Alegre). Antes das correções do T1 e do T2 desta data, a limpeza aprovava 0 de 152.
+
+- **Regras:** 9 dos 10 cenários geram roteiro, nenhum com violação. O cenário "acessível + chuva +
+  gratuito" fica sem lugar porque nenhum lugar coberto tem entrada gratuita confirmada nas fontes.
+- **Gemini:** com a lista de candidatos só por distância, a IA recebia apenas praças, cafés e
+  restaurantes do centro, e os pedidos de teatro ou museu não eram atendidos. Com a pré-seleção que
+  prioriza as preferências e limita 6 lugares por categoria, os 9 cenários possíveis foram escolhidos
+  pela IA, sem aviso de preferência ignorada. Falhas pontuais (`503` ou mais de 8 s) caem nas regras,
+  com aviso em `notes`.
+- **Lacunas na fonte:** 55% dos lugares sem preço (só parques e praças são gratuitos), 89% sem
+  acessibilidade comprovada, 71% dos lugares do OSM sem endereço (áreas verdes) e nenhum evento
+  vigente no Mapa da Cultura na data da coleta.
+
 ## Pendente
 
-- Teste contra o Supabase oficial (após o T2 publicar a tabela).
-- Cenários com dados reais limpos, após a EDA do T1.
+- Teste contra o Supabase oficial (depende de o T2 rodar o schema e cadastrar os secrets do pipeline).
 
 ## Testes de apoio aos roteiros da IA
 

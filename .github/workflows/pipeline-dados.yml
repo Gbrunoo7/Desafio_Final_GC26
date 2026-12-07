@@ -1,6 +1,6 @@
 name: Pipeline de dados
 
-# Fluxo 1 (segundo plano): coleta -> limpeza -> upsert no Supabase.
+# Fluxo 1 (segundo plano): coleta (T2) -> limpeza (T1) -> upsert no Supabase (T2).
 on:
   schedule:
     - cron: "0 6 * * *"  # 03:00 em Brasília
@@ -12,6 +12,9 @@ permissions:
 jobs:
   atualizar-dados:
     runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,20 +24,29 @@ jobs:
       - name: Coletar Mapa da Cultura
         run: python t2/collect_mapa_cultura.py --output t2/raw/mapa_cultura_porto_alegre.json
 
-      # Próximas etapas, quando os módulos existirem:
-      # - name: Coletar Overpass
-      #   run: python t2/collect_overpass.py
-      # - name: Limpar e padronizar (T1)
-      #   run: python -m t1.limpeza
-      # - name: Upsert e inativação no Supabase
-      #   env:
-      #     SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      #     SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      #   run: python t2/upsert_supabase.py
+      - name: Coletar OpenStreetMap (Overpass, com fallback Nominatim)
+        run: python t2/collect_overpass.py --output t2/raw/openstreetmap_porto_alegre.json
 
-      - name: Guardar coleta bruta
+      - name: Limpar e padronizar (T1)
+        run: python t1/notebooks/limpeza.py --output-dir t1/processed
+
+      - name: Upsert e inativação de eventos vencidos no Supabase
+        if: env.SUPABASE_URL != '' && env.SUPABASE_SERVICE_ROLE_KEY != ''
+        run: python t2/upsert_supabase.py --input t1/processed/lugares_padronizados.json
+
+      - name: Avisar que o upsert foi pulado
+        if: env.SUPABASE_URL == '' || env.SUPABASE_SERVICE_ROLE_KEY == ''
+        run: |
+          echo "::warning::Secrets SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY ausentes; upsert pulado."
+          python t2/upsert_supabase.py --input t1/processed/lugares_padronizados.json --dry-run
+
+      - name: Guardar coleta bruta e dados limpos
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coleta-bruta
-          path: t2/raw/
+          name: dados-${{ github.run_id }}
+          path: |
+            t2/raw/
+            t1/processed/lugares_padronizados.json
+            t1/processed/revisao_contrato.json
           retention-days: 7

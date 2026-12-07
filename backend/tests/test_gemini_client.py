@@ -70,3 +70,44 @@ def test_no_client_without_key(monkeypatch):
 def test_gemini_client_with_key(monkeypatch):
     monkeypatch.setattr(settings, "ai_api_key", "abc")
     assert isinstance(get_llm_client(), GeminiClient)
+
+
+async def test_overloaded_503_is_retried_once(monkeypatch):
+    monkeypatch.setattr("app.services.ai.RETRY_DELAY_SECONDS", 0)
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        if len(calls) == 1:
+            return httpx.Response(503, json={"error": "overloaded"})
+        return httpx.Response(200, json=GEMINI_OK)
+
+    text = await make_client(handler).complete("PROMPT")
+
+    assert len(calls) == 2
+    assert json.loads(text)["stops"][0]["id_origem"] == "a"
+
+
+async def test_persistent_503_raises_after_single_retry(monkeypatch):
+    monkeypatch.setattr("app.services.ai.RETRY_DELAY_SECONDS", 0)
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(503, json={"error": "overloaded"})
+
+    with pytest.raises(httpx.HTTPStatusError):
+        await make_client(handler).complete("PROMPT")
+    assert len(calls) == 2
+
+
+async def test_quota_429_is_not_retried():
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(429, json={"error": "quota"})
+
+    with pytest.raises(httpx.HTTPStatusError):
+        await make_client(handler).complete("PROMPT")
+    assert len(calls) == 1

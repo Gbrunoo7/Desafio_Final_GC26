@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -28,6 +29,12 @@ class Settings(BaseSettings):
     # Origens liberadas no CORS, separadas por vírgula. "*" libera todas (o app nativo não
     # depende de CORS; isso vale para clientes web, como o Flutter Web e o Swagger em outro host).
     cors_origins: str = "*"
+
+    @field_validator("local_data_path")
+    @classmethod
+    def _relative_to_repo(cls, path: Path) -> Path:
+        # LOCAL_DATA_PATH relativo vale a partir da raiz do repositório, rode de onde rodar.
+        return path if path.is_absolute() else REPO_ROOT / path
 
     @property
     def cors_origin_list(self) -> list[str]:

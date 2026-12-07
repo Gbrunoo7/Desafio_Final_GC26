@@ -17,6 +17,7 @@ from app.services.ai import AISelectionError, AIUnavailableError, LLMClient, sel
 from app.services.itinerary import (
     apply_text_constraints,
     build_stops,
+    explain_no_candidates,
     filter_candidates,
     group_same_venue,
     infer_preferences,
@@ -63,7 +64,7 @@ async def create_itinerary(
 
     eligible = filter_candidates(places, request, bad_weather=bad_weather)
     if not eligible:
-        raise LookupError("nenhum local elegível para os filtros informados")
+        raise LookupError(explain_no_candidates(places, request, bad_weather=bad_weather))
 
     preferences = request.preferences or infer_preferences(request.text, eligible)
     liked = [place for place in places if place.id_origem in request.feedback_aprovados]
@@ -72,7 +73,7 @@ async def create_itinerary(
     method = SelectionMethod.regras
     if llm is not None:
         try:
-            chosen = await select_with_ai(llm, request, weather, eligible, liked)
+            chosen = await select_with_ai(llm, request, weather, eligible, liked, preferences)
             groups = group_same_venue([(item["place"], item["justification"]) for item in chosen])
             method = SelectionMethod.ia
         except (AISelectionError, AIUnavailableError) as error:

@@ -22,15 +22,20 @@ def validate_supabase_url(url: str) -> str:
     raise DataSourceError("SUPABASE_URL deve usar https")
 
 
+def auth_headers(key: str) -> dict[str, str]:
+    """Chave legada (JWT "eyJ...") vai também como Bearer; a nova (sb_publishable_...) só em apikey."""
+    headers = {"apikey": key}
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
+    return headers
+
+
 async def fetch_active_rows(*, client: httpx.AsyncClient | None = None) -> list[dict]:
     if not settings.supabase_url or not settings.supabase_anon_key:
         raise DataSourceError("Supabase não configurado")
 
     url = f"{validate_supabase_url(settings.supabase_url)}/rest/v1/{settings.supabase_table}"
-    headers = {
-        "apikey": settings.supabase_anon_key,
-        "Authorization": f"Bearer {settings.supabase_anon_key}",
-    }
+    headers = auth_headers(settings.supabase_anon_key)
 
     own_client = client is None
     client = client or httpx.AsyncClient(timeout=TIMEOUT_SECONDS)

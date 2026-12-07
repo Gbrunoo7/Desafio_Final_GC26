@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pytest
-      - run: python -m pytest t2/tests -q
+      - run: python -m pytest t1/tests t2/tests -q
 
   mobile:
     runs-on: ubuntu-latest

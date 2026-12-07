@@ -145,8 +145,12 @@ def coordinates(df, source):
         lon = pd.to_numeric(coords.map(lambda x: x[0] if isinstance(x, (list, tuple)) and len(x) >= 2 else None), errors="coerce")
         lat = pd.to_numeric(coords.map(lambda x: x[1] if isinstance(x, (list, tuple)) and len(x) >= 2 else None), errors="coerce")
     else:
-        lat = pd.to_numeric(df.get("lat", pd.Series(index=df.index, dtype=object)), errors="coerce")
-        lon = pd.to_numeric(df.get("lon", pd.Series(index=df.index, dtype=object)), errors="coerce")
+        empty = pd.Series(index=df.index, dtype=object)
+        lat = pd.to_numeric(df.get("lat", empty), errors="coerce")
+        lon = pd.to_numeric(df.get("lon", empty), errors="coerce")
+        # Áreas (way/relation) do Overpass trazem as coordenadas em center.lat/center.lon.
+        lat = lat.fillna(pd.to_numeric(df.get("center.lat", empty), errors="coerce"))
+        lon = lon.fillna(pd.to_numeric(df.get("center.lon", empty), errors="coerce"))
     return lat, lon
 
 def name_column(df, source):
@@ -580,7 +584,12 @@ fig.text(
 )
 fig.tight_layout(rect=(0, 0.06, 1, 1))
 fig.savefig(REPORT_DIR / "diagnostico_qualidade.png", dpi=160, bbox_inches="tight")
-plt.show()
+# No Jupyter/VS Code o gráfico aparece na célula. No terminal ele já foi salvo em PNG, e
+# plt.show() abriria uma janela que trava o script até ser fechada.
+if "ipykernel" in sys.modules:
+    plt.show()
+else:
+    plt.close(fig)
 print(f"\nDados processados: {OUTPUT_DIR}")
 print(f"Relatórios: {REPORT_DIR}")
 print("- comparativo_bruto_tratado.csv")
