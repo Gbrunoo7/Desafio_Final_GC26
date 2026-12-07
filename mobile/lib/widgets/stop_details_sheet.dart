@@ -158,7 +158,7 @@ class StopDetailsSheet extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             AccessibilityBadge(accessibility: place.acessibilidade),
-            if (place.tagsExtras.isNotEmpty) ...[
+            if (place.tagsVisiveis.isNotEmpty) ...[
               const SizedBox(height: 14),
               const Text(
                 'Tags',
@@ -172,7 +172,7 @@ class StopDetailsSheet extends StatelessWidget {
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
-                children: place.tagsExtras
+                children: place.tagsVisiveis
                     .map(
                       (tag) => Container(
                         padding: const EdgeInsets.symmetric(
@@ -185,7 +185,7 @@ class StopDetailsSheet extends StatelessWidget {
                           border: Border.all(color: AppTheme.cardBorder),
                         ),
                         child: Text(
-                          '#${tag.replaceAll('_', ' ')}',
+                          tag,
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppTheme.mutedInk,

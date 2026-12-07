@@ -183,7 +183,7 @@ class StopCard extends StatelessWidget {
                       for (final tag in {
                         place.categoriaLabel,
                         place.ambienteLabel,
-                        ...place.tagsExtras.take(2)
+                        ...place.tagsVisiveis.take(2)
                       })
                         Container(
                           padding: const EdgeInsets.symmetric(
