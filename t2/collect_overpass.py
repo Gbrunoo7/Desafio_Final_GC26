@@ -1,4 +1,4 @@
-"""Coleta bruta de cafés, parques, restaurantes e lazer via Overpass/API OSM."""
+"""Coleta bruta de locais OSM por amenity e lazer via Overpass."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import argparse
 import json
 import time
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -19,16 +20,25 @@ OVERPASS_MIRRORS = (DEFAULT_OVERPASS_URL, "https://overpass.kumi.systems/api/int
 DEFAULT_CITY = "Porto Alegre"
 DEFAULT_STATE = "RS"
 DEFAULT_ADMIN_LEVEL = "8"
-# Em horário de fila o overpass-api.de leva ~1 min para esta consulta (2.500+ elementos);
-# com 30 s o coletor desistia e caía no Nominatim, que traz no máximo 50 itens por busca.
+# Em horário de fila o overpass-api.de pode levar ~1 min para consultas municipais.
 REQUEST_TIMEOUT_SECONDS = 90
 OVERPASS_SERVER_TIMEOUT_SECONDS = 80
-MAX_RETRIES = 2
+MAX_RETRIES = 3
 RETRY_DELAY_SECONDS = 2
 
 PORTO_ALEGRE_BBOX = (-30.2576, -51.3000, -29.9050, -51.0100)
-# Mesmos tipos da consulta Overpass; o fallback descarta o resto (ex.: estacionamentos "Park").
-AMENITY_VALUES = ("restaurant", "cafe", "fast_food", "food_court", "bar", "pub")
+AMENITY_VALUES = (
+    "restaurant",
+    "bar",
+    "cafe",
+    "ice_cream",
+    "fast_food",
+    "food_court",
+    "pub",
+    "cinema",
+    "arts_centre",
+    "bbq",
+)
 LEISURE_VALUES = ("park", "garden", "playground", "picnic_site", "nature_reserve")
 ALLOWED_OSM_TAGS = {("amenity", value) for value in AMENITY_VALUES} | {
     ("leisure", value) for value in LEISURE_VALUES
@@ -41,19 +51,19 @@ def build_overpass_query(
     bbox: tuple[float, float, float, float] | None = None,
     admin_level: str = DEFAULT_ADMIN_LEVEL,
 ) -> str:
-    """Build a bounded Overpass query for leisure and food locations."""
+    """Build a bounded Overpass query for amenity and leisure locations."""
     amenity_values = AMENITY_VALUES
 
     if bbox is not None:
         south, west, north, east = bbox
         scope = f"({south},{west},{north},{east})"
-        amenity_nodes = "\n".join(
-            f'  node["amenity"="{amenity}"]{scope};'
+        amenity_elements = "\n".join(
+            f'  nwr["amenity"="{amenity}"]{scope};'
             for amenity in amenity_values
         )
         return f'''[out:json][timeout:{OVERPASS_SERVER_TIMEOUT_SECONDS}];
 (
-{amenity_nodes}
+{amenity_elements}
   nwr["leisure"="park"]{scope};
   nwr["leisure"="garden"]{scope};
   nwr["leisure"="playground"]{scope};
@@ -63,14 +73,14 @@ def build_overpass_query(
 out tags center;'''
 
     escaped_city = city.replace('"', '\\"')
-    amenity_nodes = "\n".join(
-        f'  node["amenity"="{amenity}"](area.city);'
+    amenity_elements = "\n".join(
+        f'  nwr["amenity"="{amenity}"](area.city);'
         for amenity in amenity_values
     )
     return f'''[out:json][timeout:{OVERPASS_SERVER_TIMEOUT_SECONDS}];
 area["boundary"="administrative"]["name"="{escaped_city}"]["admin_level"="{admin_level}"]->.city;
 (
-{amenity_nodes}
+{amenity_elements}
   nwr["leisure"="park"](area.city);
   nwr["leisure"="garden"](area.city);
   nwr["leisure"="playground"](area.city);
@@ -78,6 +88,24 @@ area["boundary"="administrative"]["name"="{escaped_city}"]["admin_level"="{admin
   nwr["leisure"="nature_reserve"](area.city);
 );
 out tags center;'''
+
+
+def _retry_delay(error: BaseException, attempt: int) -> float:
+    if isinstance(error, HTTPError) and error.headers is not None:
+        retry_after = error.headers.get("Retry-After")
+        if retry_after:
+            try:
+                return max(0.0, float(retry_after))
+            except ValueError:
+                try:
+                    retry_at = parsedate_to_datetime(retry_after)
+                except (TypeError, ValueError, OverflowError):
+                    pass
+                else:
+                    if retry_at.tzinfo is None:
+                        retry_at = retry_at.replace(tzinfo=timezone.utc)
+                    return max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds())
+    return RETRY_DELAY_SECONDS * (2 ** (attempt - 1))
 
 
 def fetch_overpass(
@@ -117,7 +145,7 @@ def fetch_overpass(
         except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, RuntimeError) as error:
             last_error = error
             if attempt < max_retries:
-                time.sleep(RETRY_DELAY_SECONDS * attempt)
+                time.sleep(_retry_delay(error, attempt))
 
     raise RuntimeError(f"Falha ao consultar Overpass após {max_retries} tentativas: {last_error}") from last_error
 
@@ -129,14 +157,16 @@ def fetch_nominatim_fallback(
     api_url: str = DEFAULT_NOMINATIM_URL,
     timeout: int = REQUEST_TIMEOUT_SECONDS,
 ) -> tuple[list[dict[str, Any]], str]:
-    """Fallback com fonte oficial OSM via Nominatim."""
+    """Fallback Nominatim limitado a buscas de POIs no recorte informado."""
     if bbox is None:
         raise RuntimeError("Nominatim fallback exige um bounding box")
 
     south, west, north, east = bbox
     viewbox = f"{west},{north},{east},{south}"
     queries = (
-        ("cafe", "cafe"), ("restaurant", "restaurant"), ("bar", "bar"),
+        ("restaurant", "restaurant"), ("bar", "bar"), ("cafe", "cafe"),
+        ("ice cream", "ice_cream"), ("fast food", "fast_food"), ("food court", "food_court"),
+        ("pub", "pub"), ("cinema", "cinema"), ("arts centre", "arts_centre"), ("bbq", "bbq"),
         ("parque", "park"), ("praça", "park"), ("park", "park"),
     )
     elements: list[dict[str, Any]] = []
@@ -150,7 +180,7 @@ def fetch_nominatim_fallback(
             "addressdetails": "1",
             "extratags": "1",
             "namedetails": "1",
-            "limit": "50",
+            "limit": "40",
         }
         request = Request(
             f"{api_url}?{urlencode(params)}",
@@ -175,7 +205,6 @@ def fetch_nominatim_fallback(
             if not (south <= lat <= north and west <= lon <= east):
                 continue
 
-            # jsonv2 traz a tag OSM real em category (chave) e type (valor).
             osm_tag = (record.get("category"), record.get("type"))
             if osm_tag not in ALLOWED_OSM_TAGS:
                 continue
@@ -221,7 +250,7 @@ def collect_city(
     """Collect raw Overpass records restricted to the target city.
 
     Por padrão o Overpass usa o limite oficial do município: o bbox de Porto Alegre inclui parte
-    de Canoas e outras cidades vizinhas. O bbox fica para o fallback Nominatim e para --bbox.
+    de Canoas e outras cidades vizinhas. O bbox fica apenas para --bbox.
     """
     query = build_overpass_query(city, bbox=bbox if bbox_query else None, admin_level=admin_level)
     errors: list[str] = []

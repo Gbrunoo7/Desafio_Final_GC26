@@ -1,5 +1,6 @@
 import io
 import json
+from urllib.error import HTTPError
 from urllib.parse import parse_qs
 from unittest.mock import patch
 
@@ -22,12 +23,16 @@ def test_query_is_restricted_to_porto_alegre_bbox_and_target_tags():
     query = build_overpass_query(bbox=PORTO_ALEGRE_BBOX)
 
     assert "(-30.2576,-51.3,-29.905,-51.01)" in query
-    assert 'node["amenity"="restaurant"]' in query
-    assert 'node["amenity"="cafe"]' in query
-    assert 'node["amenity"="fast_food"]' in query
-    assert 'node["amenity"="food_court"]' in query
-    assert 'node["amenity"="bar"]' in query
-    assert 'node["amenity"="pub"]' in query
+    assert 'nwr["amenity"="restaurant"]' in query
+    assert 'nwr["amenity"="cafe"]' in query
+    assert 'nwr["amenity"="fast_food"]' in query
+    assert 'nwr["amenity"="food_court"]' in query
+    assert 'nwr["amenity"="bar"]' in query
+    assert 'nwr["amenity"="pub"]' in query
+    assert 'nwr["amenity"="ice_cream"]' in query
+    assert 'nwr["amenity"="cinema"]' in query
+    assert 'nwr["amenity"="arts_centre"]' in query
+    assert 'nwr["amenity"="bbq"]' in query
     assert 'nwr["leisure"="park"]' in query
 
 
@@ -50,6 +55,7 @@ def test_collect_city_preserves_raw_elements_and_metadata():
         query = form["data"][0]
         # Limite oficial do município, não o bbox (que pega parte de Canoas).
         assert '["name"="Porto Alegre"]["admin_level"="8"]' in query
+        assert 'nwr["amenity"="cafe"](area.city);' in query
         assert "-29.905" not in query
         return mock_response(payload)
 
@@ -91,6 +97,24 @@ def test_fetch_overpass_retries_and_eventually_succeeds():
     assert len(calls) == 2
 
 
+def test_fetch_overpass_respects_rate_limit_retry_after():
+    calls = []
+
+    def rate_limited_once(request, timeout):
+        calls.append(request.full_url)
+        if len(calls) == 1:
+            raise HTTPError(request.full_url, 429, "Too Many Requests", {"Retry-After": "7"}, None)
+        return mock_response({"elements": []})
+
+    with patch("t2.collect_overpass.urlopen", side_effect=rate_limited_once), patch(
+        "t2.collect_overpass.time.sleep"
+    ) as sleep:
+        result = fetch_overpass("[out:json];node(1);out;", max_retries=2)
+
+    assert result == {"elements": []}
+    assert sleep.call_args_list == [((7.0,),)]
+
+
 def test_fetch_overpass_rejects_invalid_payload():
     with patch("t2.collect_overpass.urlopen", return_value=mock_response({"nodes": []})):
         try:
@@ -130,8 +154,14 @@ def test_nominatim_fallback_keeps_real_osm_tags_and_drops_parking():
         {"osm_type": "node", "osm_id": 4, "lat": "-30.03", "lon": "-51.21", "category": "amenity",
          "type": "cafe", "name": "Café", "display_name": "Café, Porto Alegre"},
     ]
-    with patch("t2.collect_overpass.urlopen", side_effect=lambda *a, **k: mock_response(records)), \
-            patch("t2.collect_overpass.time.sleep"):
+
+    def fake_urlopen(request, timeout):
+        assert "limit=40" in request.full_url
+        return mock_response(records)
+
+    with patch("t2.collect_overpass.urlopen", side_effect=fake_urlopen), patch(
+        "t2.collect_overpass.time.sleep"
+    ):
         elements, source = fetch_nominatim_fallback(bbox=PORTO_ALEGRE_BBOX, city="Porto Alegre")
 
     assert source == "nominatim"
@@ -148,7 +178,7 @@ def test_server_timeout_fits_inside_client_timeout():
     assert OVERPASS_SERVER_TIMEOUT_SECONDS < REQUEST_TIMEOUT_SECONDS
 
 
-def test_collect_city_tries_next_mirror_before_nominatim():
+def test_collect_city_tries_next_mirror_before_success():
     tried = []
 
     def fake_fetch(query, *, api_url, timeout, max_retries):
@@ -157,15 +187,13 @@ def test_collect_city_tries_next_mirror_before_nominatim():
             raise RuntimeError("HTTP Error 504")
         return {"elements": [{"type": "node", "id": 1}]}
 
-    with patch("t2.collect_overpass.fetch_overpass", side_effect=fake_fetch), patch(
-        "t2.collect_overpass.fetch_nominatim_fallback"
-    ) as fallback:
+    with patch("t2.collect_overpass.fetch_overpass", side_effect=fake_fetch):
         result = collect_city()
 
     assert tried == list(OVERPASS_MIRRORS[:2])
     assert result["metadata"]["api_url"] == OVERPASS_MIRRORS[1]
     assert result["metadata"]["fonte_coleta"] == "overpass"
-    fallback.assert_not_called()
+    assert result["metadata"]["fallback_nominatim"] is False
 
 
 def test_explicit_api_url_skips_mirrors():

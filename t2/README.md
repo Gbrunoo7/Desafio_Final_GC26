@@ -63,10 +63,13 @@ registros brutos para a análise inicial do T1. Ela não é uma exportação com
 
 O coletor Overpass usa por padrão o **limite oficial do município** (relação administrativa
 `admin_level=8`). O bounding box `(-30.2576,-51.3000,-29.9050,-51.0100)` inclui parte de Canoas e
-de outras cidades vizinhas, então fica só para o fallback Nominatim e para quem passar `--bbox`.
-O metadado `recorte` diz qual foi usado. A consulta tenta o `overpass-api.de` e depois o
-`overpass.kumi.systems`, com até 90 s por pedido: em horário de fila a resposta leva cerca de 1
-minuto, e o limite antigo de 30 s fazia a coleta cair no Nominatim sem necessidade. A consulta usa `node` para amenidades de alimentação:
+de outras cidades vizinhas, então fica reservado para o fallback Nominatim e para quem passar
+`--bbox`. O metadado `recorte` diz qual foi usado. A consulta tenta o `overpass-api.de` e depois o
+`overpass.kumi.systems`, com até 90 s por pedido e 3 tentativas em cada espelho. Em respostas de
+rate limit, respeita o cabeçalho `Retry-After`; nos demais erros transitórios, usa espera
+exponencial. Em horário de fila a resposta leva cerca de 1 minuto, e o limite antigo de 30 s fazia
+a coleta cair no Nominatim sem necessidade. A consulta usa `nwr` nos filtros `amenity`, incluindo
+estabelecimentos mapeados como nós, áreas e relações:
 
 - `amenity=restaurant`
 - `amenity=cafe`
@@ -74,6 +77,10 @@ minuto, e o limite antigo de 30 s fazia a coleta cair no Nominatim sem necessida
 - `amenity=food_court`
 - `amenity=bar`
 - `amenity=pub`
+- `amenity=ice_cream`
+- `amenity=cinema`
+- `amenity=arts_centre`
+- `amenity=bbq`
 
 Também consulta parques, jardins, playgrounds, áreas de piquenique e reservas naturais. Os elementos brutos e a query utilizada são preservados nos metadados.
 
@@ -81,9 +88,23 @@ Também consulta parques, jardins, playgrounds, áreas de piquenique e reservas 
 python t2/collect_overpass.py
 ```
 
-Por padrão, salva em `t2/raw/openstreetmap_porto_alegre.json`. Um recorte personalizado pode ser informado com `--bbox sul,oeste,norte,leste`.
+Por padrão, salva o JSON bruto em `t2/raw/openstreetmap_porto_alegre.json`, formato `metadata` + `elements` que o T1 lê. Para processar essa coleta:
 
-Quando o Overpass público está indisponível ou sobrecarregado, o coletor usa automaticamente o fallback Nominatim da API oficial do OpenStreetMap, deduplica os resultados por tipo e ID OSM e registra a fonte efetiva nos metadados. O fallback guarda a tag OSM real de cada resultado (`category`/`type` do Nominatim) e descarta o que não está entre os tipos da consulta Overpass. Antes, a busca por "park" trazia estacionamentos ("Safe Park", "Estacionamento Tchê Park") marcados como parque. Em 7 de dezembro de 2026, com o Overpass respondendo HTTP 502, o fallback retornou 114 locais (cafés, restaurantes, bares, pubs, lanchonetes e parques).
+```bash
+python t1/notebooks/limpeza.py --osm t2/raw/openstreetmap_porto_alegre.json
+```
+
+Um recorte personalizado pode ser informado com `--bbox sul,oeste,norte,leste`.
+
+Se todos os espelhos Overpass falharem, o coletor mantém o fallback Nominatim para os tipos
+selecionados. O JSON registra `fonte_coleta=nominatim` e `fallback_nominatim=true` nesses casos.
+Nominatim também usa dados do OpenStreetMap, mas é um serviço separado de busca/geocodificação:
+retorna melhores correspondências, não o conjunto completo de objetos OSM. Cada busca aceita no
+máximo 40 resultados. A política pública do Nominatim pede no máximo uma requisição por segundo e
+não permite consultas sistemáticas para baixar todos os POIs de uma área. O fallback faz buscas
+selecionadas por tipo, não uma extração completa; não deve ser usado como coleta periódica de
+todos os POIs. Consulte a [documentação da Search API](https://nominatim.org/release-docs/latest/api/Search/)
+e a [política de uso do Nominatim](https://operations.osmfoundation.org/policies/nominatim/).
 
 ## Upsert no Supabase
 

@@ -91,7 +91,9 @@ def test_category_duration_reference():
         ("restaurant", "restaurante", 75),
         ("fast_food", "restaurante", 75),
         ("food_court", "restaurante", 75),
+        ("bbq", "restaurante", 75),
         ("cafe", "cafeteria", 45),
+        ("ice_cream", "cafeteria", 45),
         ("pub", "bar", 90),
         ("nature_reserve", "parque", 90),
     ],
@@ -101,6 +103,26 @@ def test_osm_categories_are_canonicalized(raw, category, duration):
     assert category_duration(category) == (duration, next(
         token for token in ("parque", "restaurante", "cafeteria", "bar") if token in category
     ))
+
+
+@pytest.mark.parametrize(
+    ("amenity", "category"),
+    [("ice_cream", "cafeteria"), ("bbq", "restaurante")],
+)
+def test_new_overpass_amenities_are_normalized_for_t1(amenity, category):
+    row = normalize_one(
+        {
+            "type": "node",
+            "id": 123,
+            "lat": -30.03,
+            "lon": -51.22,
+            "tags": {"name": "Local de teste", "amenity": amenity},
+        },
+        "osm",
+    )
+
+    assert row is not None
+    assert row["categoria"] == category
 
 
 @pytest.mark.parametrize("category", ["arts_centre", "community_centre"])

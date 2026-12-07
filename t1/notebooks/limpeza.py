@@ -225,11 +225,11 @@ def canonical_category(raw_category: Any) -> str:
         ("library", "biblioteca"), ("biblioteca", "biblioteca"),
         ("park", "parque"), ("garden", "parque"), ("playground", "parque"),
         ("nature reserve", "parque"), ("parque", "parque"), ("praca", "praca"),
-        ("restaurant", "restaurante"), ("fast food", "restaurante"),
+        ("restaurant", "restaurante"), ("bbq", "restaurante"), ("fast food", "restaurante"),
         ("food court", "restaurante"), ("restaurante", "restaurante"),
         ("pontos e pontoes de cultura", "centro cultural"), ("ponto de cultura", "centro cultural"),
         ("espaco multiuso", "centro cultural"),
-        ("coffee shop", "cafeteria"), ("cafe", "cafeteria"),
+        ("coffee shop", "cafeteria"), ("ice cream", "cafeteria"), ("cafe", "cafeteria"),
         ("cafeteria", "cafeteria"), ("pub", "bar"), ("bar", "bar"),
     )
     for term, category in mappings:
