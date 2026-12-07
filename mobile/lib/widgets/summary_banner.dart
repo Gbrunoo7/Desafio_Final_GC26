@@ -17,19 +17,28 @@ class SummaryBanner extends StatelessWidget {
   final String? startingLabel;
   final String? date;
 
-  String _formatCost() {
+  /// Custo numa linha só: "Gratuito", "R$ 30,00", "R$ 30,00 + 1 a confirmar" ou
+  /// "A confirmar" (antes eram "Custo parcial: A confirmar" e "Há preços a confirmar").
+  static String costLabel(ItineraryResponse itinerary) {
+    final unknown = itinerary.costUnknownStops;
     if (itinerary.estimatedCost == 0) {
-      return itinerary.costUnknownStops > 0 ? 'A confirmar' : 'Gratuito';
+      return unknown > 0 ? 'A confirmar' : 'Gratuito';
     }
-    return 'R\$ ${itinerary.estimatedCost.toStringAsFixed(2).replaceAll('.', ',')}';
+    final known =
+        'R\$ ${itinerary.estimatedCost.toStringAsFixed(2).replaceAll('.', ',')}';
+    return unknown > 0 ? '$known + $unknown a confirmar' : known;
   }
 
-  String _duration(int minutes) {
+  static String durationLabel(int minutes) {
     final hours = minutes ~/ 60;
     final rest = minutes % 60;
     if (hours == 0) return '$rest min';
     return rest == 0 ? '$hours h' : '$hours h $rest min';
   }
+
+  String _formatCost() => costLabel(itinerary);
+
+  String _duration(int minutes) => durationLabel(minutes);
 
   void _showNotes(BuildContext context) {
     showModalBottomSheet<void>(
@@ -126,7 +135,7 @@ class SummaryBanner extends StatelessWidget {
       ),
       ('Percurso', LocationService.formatDistance(itinerary.totalDistanceKm)),
       (
-        itinerary.costUnknownStops > 0 ? 'Custo parcial' : 'Custo estimado',
+        'Custo estimado',
         _formatCost(),
       ),
     ];
@@ -279,14 +288,6 @@ class SummaryBanner extends StatelessWidget {
               },
             ),
           ),
-          if (itinerary.costUnknownStops > 0)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-              child: Text(
-                'Há preços a confirmar.',
-                style: TextStyle(fontSize: 14, color: AppTheme.mutedInk),
-              ),
-            ),
           const Perforation(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),

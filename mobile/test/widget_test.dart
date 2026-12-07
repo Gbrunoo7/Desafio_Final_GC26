@@ -109,12 +109,9 @@ void main() {
     await tester.tap(find.text('Arte e café tranquilo'));
     await tester.pumpAndSettle();
 
-    for (var step = 0; step < 4; step++) {
-      await tester.tap(find.text('Continuar'));
-      await tester.pumpAndSettle();
-    }
-
-    await tester.tap(find.text('Gerar itinerário'));
+    // Uma tela de confirmação no lugar das 5 etapas.
+    expect(find.text('Entendi assim. Tudo certo?'), findsOneWidget);
+    await tester.tap(find.text('Gerar roteiro'));
     await tester.pumpAndSettle();
 
     // Deve abrir direto na tela do Mapa.
@@ -128,7 +125,7 @@ void main() {
 
     expect(find.textContaining('1 de 4 visitadas'), findsOneWidget);
 
-    await tester.tap(find.text('Resumo'));
+    await tester.tap(find.text('Lista'));
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
@@ -176,11 +173,7 @@ void main() {
       ),
       findsNothing,
     );
-    for (var step = 0; step < 5; step++) {
-      await tester.tap(find.text('Continuar'));
-      await tester.pumpAndSettle();
-    }
-    await tester.tap(find.text('Gerar itinerário'));
+    await tester.tap(find.text('Gerar roteiro'));
     await tester.pumpAndSettle();
     expect(
       find.text(
@@ -208,7 +201,8 @@ void main() {
     expect(find.byIcon(Icons.thumb_up_rounded), findsOneWidget);
   });
 
-  testWidgets('Me surpreenda leva ao wizard e alerta a pé saindo da PUCRS', (
+  testWidgets('Me surpreenda leva à confirmação e alerta a pé saindo da PUCRS',
+      (
     WidgetTester tester,
   ) async {
     final mockApi = MockItineraryApiService(simulatedDelay: Duration.zero);
@@ -228,22 +222,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Qual é a boa de hoje?'), findsOneWidget);
 
-    for (var step = 0; step < 5; step++) {
-      // Na etapa de transporte, valida seleção de opção sem erro visual/estado.
-      if (step == 4) {
-        await tester.tap(find.text('Bicicleta'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('A pé'));
-        await tester.pumpAndSettle();
-      }
-      await tester.tap(find.text('Continuar'));
-      await tester.pumpAndSettle();
-    }
-
-    await tester.tap(find.text('Gerar itinerário'));
+    // O transporte se troca pelo chip, numa folha de opções.
+    await tester.ensureVisible(find.byKey(const ValueKey('confirm_transport')));
+    await tester.tap(find.byKey(const ValueKey('confirm_transport')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bicicleta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bicicleta'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('confirm_transport')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A pé').last);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Resumo'));
+    await tester.tap(find.text('Gerar roteiro'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Lista'));
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
