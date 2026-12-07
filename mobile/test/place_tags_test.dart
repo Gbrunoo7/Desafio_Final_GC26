@@ -53,4 +53,14 @@ void main() {
       ['arte', 'por do sol', 'Wi-Fi'],
     );
   });
+
+  test('não repete o que já aparece na seção de acessibilidade', () {
+    expect(
+      displayTags(
+        ['Elevador', 'banheiro_adaptado', 'area=Teatro'],
+        exclude: ['elevador', 'Banheiro adaptado'],
+      ),
+      ['Teatro'],
+    );
+  });
 }

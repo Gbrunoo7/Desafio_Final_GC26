@@ -130,7 +130,8 @@ class Place {
   final List<String> tagsExtras;
 
   /// Tags para exibir: só as úteis ao passeio, em português (ver place_tags.dart).
-  List<String> get tagsVisiveis => displayTags(tagsExtras);
+  List<String> get tagsVisiveis =>
+      displayTags(tagsExtras, exclude: acessibilidade.outrosItens);
 
   bool get isEvent => tipo == 'evento';
 

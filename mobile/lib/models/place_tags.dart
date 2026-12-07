@@ -54,11 +54,20 @@ const Map<String, String> _featureLabels = {
 };
 
 /// Converte `tags_extras` em rótulos legíveis, sem repetição, na ordem original.
-List<String> displayTags(Iterable<String> rawTags) {
+///
+/// [exclude] tira o que a tela já mostra em outro lugar: a limpeza copia os itens de
+/// acessibilidade para `tags_extras`, e eles já aparecem na seção de acessibilidade.
+List<String> displayTags(
+  Iterable<String> rawTags, {
+  Iterable<String> exclude = const [],
+}) {
+  String normalize(String text) => text.replaceAll('_', ' ').trim().toLowerCase();
+  final hidden = exclude.map(normalize).toSet();
   final labels = <String>[];
   void add(String label) {
     final clean = label.replaceAll('_', ' ').trim();
-    if (clean.isNotEmpty && !labels.contains(clean)) labels.add(clean);
+    if (clean.isEmpty || hidden.contains(normalize(clean))) return;
+    if (!labels.contains(clean)) labels.add(clean);
   }
 
   for (final raw in rawTags) {

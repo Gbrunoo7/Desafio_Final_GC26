@@ -1304,7 +1304,8 @@ class _HomeScreenState extends State<HomeScreen> {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 5,
-              backgroundColor: AppTheme.cardBorder,
+              // cardBorder tem a mesma cor de primary: a barra parecia sempre cheia.
+              backgroundColor: AppTheme.primary.withValues(alpha: .12),
               color: AppTheme.primary,
             ),
           ),
