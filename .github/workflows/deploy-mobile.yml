@@ -21,16 +21,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy-web:
-    name: Flutter Web (GitHub Pages)
+  build-web:
+    name: Build Flutter Web
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      pages: read
     steps:
       - uses: actions/checkout@v4
 
@@ -70,6 +66,17 @@ jobs:
         with:
           path: mobile/build/web
 
+  deploy-web:
+    name: Publicar Flutter Web (GitHub Pages)
+    needs: build-web
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Publicar no GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
