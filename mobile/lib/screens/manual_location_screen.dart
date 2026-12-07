@@ -1,3 +1,4 @@
+import '../widgets/tactile_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -145,7 +146,7 @@ class _ManualLocationScreenState extends State<ManualLocationScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      FilledButton.icon(
+                      TactileButton.icon(
                         onPressed: _confirm,
                         icon: const Icon(Icons.check),
                         label: const Text('Confirmar ponto de partida'),

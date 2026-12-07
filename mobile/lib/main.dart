@@ -1,5 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/home_screen.dart';
 import 'services/api_service.dart';
@@ -22,6 +22,10 @@ class ItinerariosApp extends StatelessWidget {
     this.voiceService,
   });
 
+  /// Largura máxima de celular aplicada também na Web/desktop para manter
+  /// responsividade estritamente mobile.
+  static const double maxMobileViewportWidth = 430.0;
+
   final ItineraryApiService? apiServiceOverride;
   final FeedbackService? feedbackService;
   final LocationService? locationService;
@@ -31,29 +35,50 @@ class ItinerariosApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Itinerários Personalizados',
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [Locale('pt', 'BR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(),
       builder: (context, child) {
-        if (!kIsWeb || child == null) return child ?? const SizedBox.shrink();
+        if (child == null) return const SizedBox.shrink();
         return LayoutBuilder(
           builder: (context, constraints) {
-            if (constraints.maxWidth <= 540) return child;
+            if (constraints.maxWidth <= 460) return child;
+            final mq = MediaQuery.of(context);
             return ColoredBox(
-              color: const Color(0xFFE6ECEF),
+              color: const Color(0xFFEAE5DC),
               child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 460),
-                  child: DecoratedBox(
-                    decoration: const BoxDecoration(
-                      boxShadow: [
-                        BoxShadow(
-                          color: Color(0x1F000000),
-                          blurRadius: 28,
-                          offset: Offset(0, 8),
-                        ),
-                      ],
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    border: Border.symmetric(
+                      vertical: BorderSide(color: AppTheme.primary, width: 2),
                     ),
-                    child: ClipRect(child: child),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x22000000),
+                        blurRadius: 24,
+                        offset: Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: SizedBox(
+                      width: maxMobileViewportWidth,
+                      height: constraints.maxHeight,
+                      child: ClipRect(
+                        child: MediaQuery(
+                          data: mq.copyWith(
+                            size: Size(
+                              maxMobileViewportWidth,
+                              constraints.maxHeight,
+                            ),
+                          ),
+                          child: child,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

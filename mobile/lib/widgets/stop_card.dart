@@ -1,9 +1,12 @@
+import 'tactile_button.dart';
 import 'package:flutter/material.dart';
 
 import '../models/itinerary.dart';
 import '../services/feedback_service.dart';
 import '../services/location_service.dart';
 import '../theme/app_theme.dart';
+
+enum _StopAction { map, like, reject }
 
 class StopCard extends StatelessWidget {
   const StopCard({
@@ -39,359 +42,301 @@ class StopCard extends StatelessWidget {
   final VoidCallback onNavigate;
   final VoidCallback onViewOnMap;
 
-  String _costLabel() {
-    if (stop.estimatedCost == null) return 'Preço n/i';
-    if (stop.estimatedCost == 0) return 'Grátis';
-    return 'R\$ ${stop.estimatedCost!.toStringAsFixed(0)}';
+  String get _cost {
+    final cost = stop.estimatedCost;
+    if (cost == null) return 'Preço a confirmar';
+    if (cost == 0) return 'Gratuito';
+    return 'R\$ ${cost.toStringAsFixed(2).replaceAll('.', ',')}';
   }
 
-  String _capitalize(String value) {
-    if (value.isEmpty) return value;
-    return value[0].toUpperCase() + value.substring(1);
-  }
+  IconData get _transportIcon => switch (transport) {
+        TransportMode.aPe => Icons.directions_walk,
+        TransportMode.bicicleta => Icons.directions_bike,
+        TransportMode.transportePublico => Icons.directions_bus_outlined,
+        TransportMode.carro => Icons.directions_car_outlined,
+        null => Icons.route_outlined,
+      };
 
-  IconData _transportIcon() {
-    return switch (transport) {
-      TransportMode.aPe => Icons.directions_walk,
-      TransportMode.bicicleta => Icons.directions_bike,
-      TransportMode.transportePublico => Icons.directions_bus,
-      TransportMode.carro => Icons.directions_car,
-      null => Icons.straighten,
-    };
-  }
-
-  bool get _isLongWalkLeg {
-    if (transport != TransportMode.aPe) return false;
-    return stop.distanceFromPreviousKm > 2.5 || (stop.travelMinutes ?? 0) > 30;
-  }
-
-  String? _compactAccessibilityLabel() {
-    final acc = stop.place.acessibilidade;
-    if (acc.selo == 'confirmada') {
-      return acc.temRampa == 'sim' ? 'Acessível • Rampa' : 'Acessível';
+  void _selectAction(_StopAction action) {
+    switch (action) {
+      case _StopAction.map:
+        onViewOnMap();
+        break;
+      case _StopAction.like:
+        onVote(vote == PlaceVote.liked ? PlaceVote.none : PlaceVote.liked);
+        break;
+      case _StopAction.reject:
+        onVote(
+          vote == PlaceVote.rejected ? PlaceVote.none : PlaceVote.rejected,
+        );
+        break;
     }
-    if (acc.selo == 'parcial') {
-      return acc.temRampa == 'sim' ? 'Parcial • Rampa' : 'Acessib. parcial';
-    }
-    if (acc.temRampa == 'sim') return 'Com rampa';
-    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final place = stop.place;
-    final (_, catColor) = AppTheme.categoryStyle(place.categoria);
-    final accLabel = _compactAccessibilityLabel();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Indicador leve de deslocamento antes da parada
-        Padding(
-          padding: const EdgeInsets.only(left: 13, bottom: 4, top: 2),
-          child: Row(
-            children: [
-              Container(
-                width: 2,
-                height: 18,
-                color: _isLongWalkLeg
-                    ? Colors.amber.shade700
-                    : AppTheme.cardBorder,
-              ),
-              const SizedBox(width: 12),
-              Icon(
-                _transportIcon(),
-                size: 13,
-                color: _isLongWalkLeg
-                    ? Colors.amber.shade900
-                    : AppTheme.mutedInk,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                stop.travelMinutes != null
-                    ? '${stop.travelMinutes} min • ${LocationService.formatDistance(stop.distanceFromPreviousKm)}'
-                    : LocationService.formatDistance(
-                        stop.distanceFromPreviousKm,
-                      ),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: _isLongWalkLeg
-                      ? Colors.amber.shade900
-                      : AppTheme.mutedInk,
+    final longWalk = transport == TransportMode.aPe &&
+        (stop.distanceFromPreviousKm > 2.5 || (stop.travelMinutes ?? 0) > 30);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 18, bottom: 12, left: 42),
+            child: Row(
+              children: [
+                Icon(
+                  _transportIcon,
+                  size: 16,
+                  color: longWalk ? AppTheme.accent : AppTheme.mutedInk,
                 ),
-              ),
-            ],
-          ),
-        ),
-        // Timeline + Card limpo
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: 28,
-                child: Column(
-                  children: [
-                    Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: isVisited ? const Color(0xFF1F7A3E) : catColor,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: isVisited
-                          ? const Icon(
-                              Icons.check_rounded,
-                              color: Colors.white,
-                              size: 15,
-                            )
-                          : Text(
-                              '${index + 1}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 12.5,
-                              ),
-                            ),
-                    ),
-                    if (!isLast)
-                      Expanded(
-                        child: Container(
-                          width: 2,
-                          margin: const EdgeInsets.symmetric(vertical: 4),
-                          color: AppTheme.cardBorder,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: onTapDetails,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (isVisited || isNextStop)
-                                      Padding(
-                                        padding:
-                                            const EdgeInsets.only(bottom: 3),
-                                        child: Text(
-                                          isVisited
-                                              ? 'Visitada ✓'
-                                              : 'Próxima parada',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w800,
-                                            color: isVisited
-                                                ? const Color(0xFF1F7A3E)
-                                                : AppTheme.primary,
-                                          ),
-                                        ),
-                                      ),
-                                    Text(
-                                      place.nome,
-                                      style: const TextStyle(
-                                        fontSize: 15.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppTheme.ink,
-                                        height: 1.2,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      '${_capitalize(place.categoriaLabel)} • ${stop.visitMinutes} min • ${_costLabel()}',
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppTheme.mutedInk,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Ver no mapa',
-                                visualDensity: VisualDensity.compact,
-                                onPressed: onViewOnMap,
-                                icon: const Icon(
-                                  Icons.pin_drop_outlined,
-                                  size: 19,
-                                  color: AppTheme.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (stop.justification != null &&
-                              stop.justification!.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              stop.justification!,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                height: 1.35,
-                                color: AppTheme.mutedInk,
-                              ),
-                            ),
-                          ],
-                          if (stop.sameVenue.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              'No mesmo local: ${stop.sameVenue.map((p) => p.nome).join(', ')}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontStyle: FontStyle.italic,
-                                color: AppTheme.mutedInk,
-                              ),
-                            ),
-                          ],
-                          if (accLabel != null || place.tagsExtras.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                if (accLabel != null)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF0E7C6B)
-                                          .withValues(alpha: 0.10),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      accLabel,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0E7C6B),
-                                      ),
-                                    ),
-                                  ),
-                                for (final tag in place.tagsExtras.take(2))
-                                  Text(
-                                    '#${tag.replaceAll('_', ' ')}',
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      color: AppTheme.mutedInk,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: onNavigate,
-                                icon: const Icon(
-                                  Icons.near_me_outlined,
-                                  size: 15,
-                                ),
-                                label: const Text(
-                                  'Ir',
-                                  style: TextStyle(fontSize: 12.5),
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  visualDensity: VisualDensity.compact,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              TextButton.icon(
-                                onPressed: isReplacing ? null : onReplace,
-                                icon: isReplacing
-                                    ? const SizedBox(
-                                        width: 13,
-                                        height: 13,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Icon(Icons.swap_horiz, size: 16),
-                                label: const Text(
-                                  'Trocar',
-                                  style: TextStyle(fontSize: 12.5),
-                                ),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppTheme.primary,
-                                  visualDensity: VisualDensity.compact,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-                              IconButton(
-                                tooltip: 'Gostei',
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => onVote(
-                                  vote == PlaceVote.liked
-                                      ? PlaceVote.none
-                                      : PlaceVote.liked,
-                                ),
-                                icon: Icon(
-                                  vote == PlaceVote.liked
-                                      ? Icons.thumb_up_rounded
-                                      : Icons.thumb_up_outlined,
-                                  size: 18,
-                                  color: vote == PlaceVote.liked
-                                      ? const Color(0xFF1F7A3E)
-                                      : AppTheme.mutedInk,
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Não gostei',
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => onVote(
-                                  vote == PlaceVote.rejected
-                                      ? PlaceVote.none
-                                      : PlaceVote.rejected,
-                                ),
-                                icon: Icon(
-                                  vote == PlaceVote.rejected
-                                      ? Icons.thumb_down_rounded
-                                      : Icons.thumb_down_outlined,
-                                  size: 18,
-                                  color: vote == PlaceVote.rejected
-                                      ? const Color(0xFFC0392B)
-                                      : AppTheme.mutedInk,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '${stop.travelMinutes != null ? '${stop.travelMinutes} min · ' : ''}'
+                    '${LocationService.formatDistance(stop.distanceFromPreviousKm)}'
+                    '${index == 0 ? ' da saída' : ' da parada anterior'}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.4,
+                      color: longWalk
+                          ? AppTheme.accent
+                          : AppTheme.mutedInk,
                     ),
                   ),
                 ),
+              ],
+            ),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                label: 'Parada ${index + 1}${isVisited ? ', visitada' : ''}',
+                child: Container(
+                  width: 32,
+                  height: 38,
+                  margin: const EdgeInsets.only(top: 2),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isNextStop || isVisited
+                        ? AppTheme.primary
+                        : AppTheme.pink,
+                    borderRadius: BorderRadius.circular(2),
+                    border: Border.all(
+                      color: isNextStop || isVisited
+                          ? AppTheme.primary
+                          : AppTheme.cardBorder,
+                    ),
+                  ),
+                  child: isVisited
+                      ? const Icon(Icons.check, size: 17, color: Colors.white)
+                      : Text(
+                          '${index + 1}'.padLeft(2, '0'),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color:
+                                isNextStop ? Colors.white : AppTheme.mutedInk,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isVisited
+                          ? 'Visitada'
+                          : isNextStop
+                              ? 'Próxima parada'
+                              : place.categoriaLabel,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: isNextStop || isVisited
+                            ? AppTheme.primary
+                            : AppTheme.mutedInk,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    InkWell(
+                      onTap: onTapDetails,
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text(place.nome,
+                            style: const TextStyle(
+                                fontFamily: 'LilitaOne',
+                                fontSize: 24,
+                                height: 1.15,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.primary)),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (final tag in {
+                        place.categoriaLabel,
+                        place.ambienteLabel,
+                        ...place.tagsExtras.take(2)
+                      })
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                              color: AppTheme.sky.withValues(alpha: .5),
+                              borderRadius: BorderRadius.circular(6)),
+                          child: Text(tag.replaceAll('_', ' '),
+                              style: const TextStyle(
+                                  fontSize: 12, color: AppTheme.primary)),
+                        ),
+                    ]),
+                    if (stop.justification != null &&
+                        stop.justification!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        stop.justification!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          height: 1.5,
+                          color: AppTheme.mutedInk,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    Text(
+                      '${stop.visitMinutes} min de visita · $_cost',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        height: 1.5,
+                        color: AppTheme.mutedInk,
+                      ),
+                    ),
+                    if (place.acessibilidade.selo == 'confirmada' ||
+                        place.acessibilidade.selo == 'parcial') ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        place.acessibilidade.selo == 'confirmada'
+                            ? 'Acessibilidade confirmada'
+                            : 'Acessibilidade parcial',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppTheme.mutedInk,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Text(
+                        isVisited
+                            ? 'Como foi a visita?'
+                            : 'O que achou deste lugar?',
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w700)),
+                    Wrap(spacing: 8, children: [
+                      FilterChip(
+                        label: const Text('Gostei'),
+                        avatar: const Icon(Icons.thumb_up_outlined, size: 16),
+                        selected: vote == PlaceVote.liked,
+                        onSelected: isReplacing
+                            ? null
+                            : (selected) => onVote(
+                                selected ? PlaceVote.liked : PlaceVote.none),
+                      ),
+                      FilterChip(
+                        label: const Text('Não gostei'),
+                        avatar: const Icon(Icons.thumb_down_outlined, size: 16),
+                        selected: vote == PlaceVote.rejected,
+                        onSelected: isReplacing
+                            ? null
+                            : (selected) => onVote(
+                                selected ? PlaceVote.rejected : PlaceVote.none),
+                      ),
+                    ]),
+                    if (vote != PlaceVote.none) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        vote == PlaceVote.liked
+                            ? 'Você gostou deste lugar'
+                            : 'Você não gostou deste lugar',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppTheme.primary,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TactileOutlinedButton.icon(
+                          onPressed: onNavigate,
+                          icon: const Icon(Icons.near_me_outlined, size: 16),
+                          label: const Text('Como chegar'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.primary,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: onTapDetails,
+                          child: const Text('Detalhes'),
+                        ),
+                        TextButton.icon(
+                          onPressed: isReplacing ? null : onReplace,
+                          icon: isReplacing
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.swap_horiz, size: 17),
+                          label: Text(isReplacing ? 'Trocando…' : 'Trocar'),
+                        ),
+                        PopupMenuButton<_StopAction>(
+                          tooltip: 'Mais opções da parada ${index + 1}',
+                          icon: const Icon(
+                            Icons.more_horiz,
+                            color: AppTheme.mutedInk,
+                          ),
+                          onSelected: _selectAction,
+                          itemBuilder: (_) => [
+                            const PopupMenuItem(
+                              value: _StopAction.map,
+                              child: Text('Ver no mapa'),
+                            ),
+                            CheckedPopupMenuItem(
+                              value: _StopAction.like,
+                              checked: vote == PlaceVote.liked,
+                              child: const Text('Gostei'),
+                            ),
+                            CheckedPopupMenuItem(
+                              value: _StopAction.reject,
+                              checked: vote == PlaceVote.rejected,
+                              child: const Text('Não gostei'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 18),
+          if (!isLast) const Divider(height: 1, indent: 42),
+        ],
+      ),
     );
   }
 }

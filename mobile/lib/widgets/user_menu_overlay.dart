@@ -1,9 +1,9 @@
+import 'tactile_button.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import 'top_notification.dart';
 
-/// Exibe o painel lateral do usuário deslizando da direita para a esquerda (100% da tela).
 Future<void> showUserMenuOverlay(
   BuildContext context, {
   required int likedCount,
@@ -45,7 +45,6 @@ Future<void> showUserMenuOverlay(
   );
 }
 
-/// Exibe o aviso de encerramento da interação deslizando de baixo para cima.
 Future<bool> showTopCancelWarningOverlay(BuildContext context) async {
   final result = await showGeneralDialog<bool>(
     context: context,
@@ -124,20 +123,19 @@ Future<bool> showTopCancelWarningOverlay(BuildContext context) async {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(
-                        onPressed: () =>
-                            Navigator.of(dialogContext).pop(false),
+                      child: TactileOutlinedButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
                         child: const Text('Continuar aqui'),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: FilledButton(
+                      child: TactileButton(
                         style: FilledButton.styleFrom(
-                          backgroundColor: Colors.red.shade600,
+                          backgroundColor: Colors.red.shade800,
+                          foregroundColor: Colors.white,
                         ),
-                        onPressed: () =>
-                            Navigator.of(dialogContext).pop(true),
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
                         child: const Text('Voltar pra home'),
                       ),
                     ),
@@ -169,7 +167,6 @@ Future<bool> showTopCancelWarningOverlay(BuildContext context) async {
   return result ?? false;
 }
 
-/// Exibe aviso de baixo para cima quando já há um itinerário em andamento.
 Future<bool> showReplaceActiveItineraryOverlay(BuildContext context) async {
   final result = await showGeneralDialog<bool>(
     context: context,
@@ -249,20 +246,19 @@ Future<bool> showReplaceActiveItineraryOverlay(BuildContext context) async {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(
-                        onPressed: () =>
-                            Navigator.of(dialogContext).pop(false),
+                      child: TactileOutlinedButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
                         child: const Text('Não'),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: FilledButton(
+                      child: TactileButton(
                         style: FilledButton.styleFrom(
-                          backgroundColor: Colors.red.shade600,
+                          backgroundColor: Colors.red.shade800,
+                          foregroundColor: Colors.white,
                         ),
-                        onPressed: () =>
-                            Navigator.of(dialogContext).pop(true),
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
                         child: const Text('Sim'),
                       ),
                     ),
@@ -321,7 +317,6 @@ class _UserMenuPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Topo com botão X indicando o fechamento do hover
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 12, 4),
               child: Row(
@@ -344,7 +339,6 @@ class _UserMenuPanel extends StatelessWidget {
                 ],
               ),
             ),
-            // Perfil de usuário (não funcional)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
               child: Row(
@@ -386,41 +380,49 @@ class _UserMenuPanel extends StatelessWidget {
               ),
             ),
             const Divider(height: 1, color: AppTheme.cardBorder),
-            const SizedBox(height: 8),
-            // Opções do menu
-            _MenuOptionTile(
-              icon: Icons.history_rounded,
-              title: 'Meus roteiros',
-              subtitle: historyCount > 0
-                  ? '$historyCount roteiro(s) salvo(s) no aparelho'
-                  : 'Acompanhe e avalie seus passeios',
-              onTap: onOpenHistory,
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(top: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _MenuOptionTile(
+                      icon: Icons.history_rounded,
+                      title: 'Meus roteiros',
+                      subtitle: historyCount > 0
+                          ? '$historyCount roteiro(s) salvo(s) no aparelho'
+                          : 'Acompanhe e avalie seus passeios',
+                      onTap: onOpenHistory,
+                    ),
+                    _MenuOptionTile(
+                      icon: Icons.favorite_border_rounded,
+                      title: 'Mapear meus gostos',
+                      subtitle: (likedCount + rejectedCount) > 0
+                          ? '$likedCount gostei • $rejectedCount não gostei salvos'
+                          : 'Personalize o que você mais curte',
+                      onTap: () =>
+                          _showSoonMessage(context, 'Mapear meus gostos'),
+                    ),
+                    _MenuOptionTile(
+                      icon: Icons.tune_rounded,
+                      title: 'Preferências',
+                      onTap: () => _showSoonMessage(context, 'Preferências'),
+                    ),
+                    _MenuOptionTile(
+                      icon: Icons.notifications_none_rounded,
+                      title: 'Notificações',
+                      onTap: () => _showSoonMessage(context, 'Notificações'),
+                    ),
+                    _MenuOptionTile(
+                      icon: Icons.help_outline_rounded,
+                      title: 'Ajuda & Feedback',
+                      onTap: () =>
+                          _showSoonMessage(context, 'Ajuda & Feedback'),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            _MenuOptionTile(
-              icon: Icons.favorite_border_rounded,
-              title: 'Mapear meus gostos',
-              subtitle: (likedCount + rejectedCount) > 0
-                  ? '$likedCount gostei • $rejectedCount não gostei salvos'
-                  : 'Personalize o que você mais curte',
-              onTap: () => _showSoonMessage(context, 'Mapear meus gostos'),
-            ),
-            _MenuOptionTile(
-              icon: Icons.tune_rounded,
-              title: 'Preferências',
-              onTap: () => _showSoonMessage(context, 'Preferências'),
-            ),
-            _MenuOptionTile(
-              icon: Icons.notifications_none_rounded,
-              title: 'Notificações',
-              onTap: () => _showSoonMessage(context, 'Notificações'),
-            ),
-            _MenuOptionTile(
-              icon: Icons.help_outline_rounded,
-              title: 'Ajuda & Feedback',
-              onTap: () => _showSoonMessage(context, 'Ajuda & Feedback'),
-            ),
-            const Spacer(),
-            // Rodapé centralizado 100% no final do hover
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               child: Center(
@@ -511,4 +513,3 @@ class _MenuOptionTile extends StatelessWidget {
     );
   }
 }
-

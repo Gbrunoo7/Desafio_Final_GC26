@@ -1,3 +1,4 @@
+import '../widgets/tactile_button.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import '../services/mock_api_service.dart';
 import '../services/voice_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/pulsing_mic_button.dart';
+import '../widgets/editorial_widgets.dart';
 import '../widgets/top_notification.dart';
 import '../widgets/user_menu_overlay.dart';
 import 'history_screen.dart';
@@ -41,7 +43,30 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const int _totalConfigPages = 5;
+  int get _totalConfigPages => _surpriseMeMode ? 6 : 5;
+
+  static const List<
+      ({String label, String prompt, String caption, Color color})>
+      _moodOptions = [
+    (
+      label: 'Café & cultura',
+      prompt: 'Arte e café tranquilo',
+      caption: 'Uma pausa para o café. Outra para descobrir arte.',
+      color: AppTheme.coral,
+    ),
+    (
+      label: 'Ao ar livre',
+      prompt: 'Parque e gastronomia',
+      caption: 'Parques, caminhos e uma boa parada para comer.',
+      color: AppTheme.sky,
+    ),
+    (
+      label: 'Sem gastar',
+      prompt: 'Passeio gratuito e cultura',
+      caption: 'Lugares e programas para aproveitar sem ingresso.',
+      color: AppTheme.rose,
+    ),
+  ];
 
   static const List<({double value, String label, String subtitle})>
       _budgetOptions = [
@@ -66,26 +91,23 @@ class _HomeScreenState extends State<HomeScreen> {
   final FocusNode _typingFocusNode = FocusNode();
   final PageController _configPageController = PageController();
 
-  // Fluxo: Voz -> (opcional Digitar) -> Wizard deslizável de Configuração
   _HomeScreenStateMode _mode = _HomeScreenStateMode.voice;
   _HomeScreenStateMode _previousBeforeConfigure = _HomeScreenStateMode.voice;
   int _configPage = 0;
   bool _surpriseMeMode = false;
+  String? _selectedSurpriseMoodPrompt;
 
-  // Configurações do passeio
   double _budget = 100.0;
   bool _accessible = false;
   int _maxStops = 4;
   DateTime _selectedDate = DateTime.now();
   TransportMode? _transport = TransportMode.aPe;
 
-  // Ponto de partida: apenas Meu GPS ou Manual
   _LocationSource _locationSource = _LocationSource.gps;
   LocationResult? _gpsResult;
   ManualPointResult? _manualPoint;
   bool _loadingLocation = false;
 
-  // Voz (detecta automaticamente fim da fala e avança sem duplicar)
   bool _isListening = false;
   double _soundLevel = 0.0;
   String? _voiceStatus;
@@ -94,7 +116,6 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _voiceAdvanceTriggered = false;
   bool _submitting = false;
 
-  // Conexão, feedback local e histórico de roteiros
   String _apiBaseUrl = AppConfig.defaultApiBaseUrl;
   bool _useMock = AppConfig.defaultUseMock;
   int _rejectedCount = 0;
@@ -320,7 +341,6 @@ class _HomeScreenState extends State<HomeScreen> {
       _voiceStatus = null;
       _mode = _HomeScreenStateMode.typing;
     });
-    // Foca o campo suavemente somente após a troca de tela (evita lag do teclado).
     Future<void>.delayed(const Duration(milliseconds: 220), () {
       if (mounted && _mode == _HomeScreenStateMode.typing) {
         _typingFocusNode.requestFocus();
@@ -343,6 +363,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _soundLevel = 0.0;
       _voiceStatus = null;
       _surpriseMeMode = false;
+      _selectedSurpriseMoodPrompt = null;
       _lastHeardWords = '';
       _voiceAdvanceTriggered = false;
       _textController.clear();
@@ -374,6 +395,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _voiceStatus = null;
       _previousBeforeConfigure = source;
       _surpriseMeMode = surprise;
+      _selectedSurpriseMoodPrompt = null;
       if (surprise) {
         _lastHeardWords = '';
         _textController.clear();
@@ -417,7 +439,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate,
+      initialDate:
+          _selectedDate.isBefore(DateTime(now.year, now.month, now.day))
+              ? DateTime(now.year, now.month, now.day)
+              : _selectedDate,
+      locale: const Locale('pt', 'BR'),
+      helpText: 'Data do passeio',
+      cancelText: 'Cancelar',
+      confirmText: 'Escolher data',
+      fieldLabelText: 'Data do passeio',
+      fieldHintText: 'dd/mm/aaaa',
+      errorFormatText: 'Use o formato dd/mm/aaaa.',
+      errorInvalidText: 'Escolha uma data entre hoje e os próximos 90 dias.',
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 90)),
     );
@@ -535,7 +568,9 @@ class _HomeScreenState extends State<HomeScreen> {
         budget: _budget,
         accessible: _accessible,
         maxStops: _maxStops,
-        text: _surpriseMeMode ? null : _textController.text.trim(),
+        text: _surpriseMeMode
+            ? _selectedSurpriseMoodPrompt
+            : _textController.text.trim(),
         feedbackRejeitados: feedback.rejected.toList(),
         feedbackAprovados: feedback.liked.toList(),
         transport: _transport,
@@ -611,7 +646,7 @@ class _HomeScreenState extends State<HomeScreen> {
               },
               child: const Text('Usar modo simulado'),
             ),
-          FilledButton(
+          TactileButton(
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Entendi'),
           ),
@@ -630,7 +665,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.paper,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
@@ -649,7 +684,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     'Conexão e Preferências',
                     style: TextStyle(
                       fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: AppTheme.ink,
                     ),
                   ),
@@ -678,7 +713,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      OutlinedButton.icon(
+                      TactileOutlinedButton.icon(
                         onPressed: tempUseMock || checkingHealth
                             ? null
                             : () async {
@@ -700,13 +735,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             ? const SizedBox(
                                 width: 14,
                                 height: 14,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Icon(Icons.wifi_tethering, size: 18),
                         label: const Text('Testar'),
                       ),
                       const Spacer(),
-                      FilledButton(
+                      TactileButton(
                         onPressed: () async {
                           final nextUrl = urlController.text.trim().isEmpty
                               ? AppConfig.defaultApiBaseUrl
@@ -776,7 +813,7 @@ class _HomeScreenState extends State<HomeScreen> {
   PreferredSizeWidget _buildAppBar() {
     if (_mode == _HomeScreenStateMode.voice) {
       return AppBar(
-        title: const Text('nome.ai'),
+        title: const Text('itinerários'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 4),
@@ -787,7 +824,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: AppTheme.primary,
               ),
               label: Text(
-                _useMock ? 'Mock' : 'API',
+                _useMock ? 'Demonstração' : 'Modo online',
                 style: const TextStyle(fontSize: 12),
               ),
               visualDensity: VisualDensity.compact,
@@ -820,7 +857,6 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    // Nas telas de digitação e configuração: sem logo, botão X com aviso de baixo para cima
     return AppBar(
       automaticallyImplyLeading: false,
       leading: IconButton(
@@ -849,7 +885,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget? _buildBottomBar() {
     if (_mode == _HomeScreenStateMode.typing) {
-      // Sem MediaQuery.viewInsets aqui: o Scaffold nativo reposiciona o rodapé em 60/120fps.
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
@@ -859,7 +894,7 @@ class _HomeScreenState extends State<HomeScreen> {
               final hasText = value.text.trim().isNotEmpty;
               return SizedBox(
                 width: double.infinity,
-                child: FilledButton(
+                child: TactileButton(
                   onPressed: hasText
                       ? () => _enterConfigureFrom(
                             _HomeScreenStateMode.typing,
@@ -892,10 +927,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           child: Row(
             children: [
-              OutlinedButton.icon(
+              TactileOutlinedButton.icon(
                 onPressed: _submitting ? null : _handleConfigBack,
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: Colors.white,
+                  backgroundColor: AppTheme.sky,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 14,
@@ -909,7 +944,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: FilledButton(
+                child: TactileButton(
                   onPressed: _submitting ? null : _handleConfigNext,
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
@@ -923,23 +958,26 @@ class _HomeScreenState extends State<HomeScreen> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.5,
-                            color: Colors.white,
+                            color: AppTheme.ink,
                           ),
                         )
                       : Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
+                            Flexible(
+                                child: Text(
                               isLast ? 'Gerar itinerário' : 'Continuar',
+                              textAlign: TextAlign.center,
                               style: const TextStyle(
+                                fontFamily: 'Atkinson',
                                 fontSize: 15.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                               ),
-                            ),
+                            )),
                             const SizedBox(width: 8),
                             Icon(
                               isLast
-                                  ? Icons.auto_awesome
+                                  ? Icons.route_outlined
                                   : Icons.arrow_forward_rounded,
                               size: 18,
                             ),
@@ -958,189 +996,202 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bottomBar = _buildBottomBar();
     return Scaffold(
       resizeToAvoidBottomInset: true,
       appBar: _buildAppBar(),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 180),
-        child: switch (_mode) {
-          _HomeScreenStateMode.voice => _buildVoiceScreen(),
-          _HomeScreenStateMode.typing => _buildTypingScreen(),
-          _HomeScreenStateMode.configure => _buildConfigureWizard(),
-        },
+      body: CityGrid(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 430),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: switch (_mode) {
+                _HomeScreenStateMode.voice => _buildVoiceScreen(),
+                _HomeScreenStateMode.typing => _buildTypingScreen(),
+                _HomeScreenStateMode.configure => _buildConfigureWizard(),
+              },
+            ),
+          ),
+        ),
       ),
-      bottomNavigationBar: _buildBottomBar(),
+      bottomNavigationBar: bottomBar == null
+          ? null
+          : Align(
+              alignment: Alignment.bottomCenter,
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 430),
+                child: bottomBar,
+              ),
+            ),
     );
   }
 
-  // ---------------------------------------------------------------- Tela 1: Voz Minimalista
   Widget _buildVoiceScreen() {
     final spokenText = _textController.text.trim();
-    final hasSpokenText = spokenText.isNotEmpty;
-
-    return Center(
+    return LayoutBuilder(
       key: const ValueKey('screen_voice'),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              'O que está afim de\nfazer hoje?',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.ink,
-                height: 1.15,
-                letterSpacing: -0.6,
-              ),
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight:
+                  (constraints.maxHeight - 38).clamp(0.0, double.infinity),
             ),
-            const SizedBox(height: 24),
-            PulsingMicButton(
-              isListening: _isListening,
-              soundLevel: _soundLevel,
-              onPressed: _toggleVoice,
-            ),
-            const SizedBox(height: 14),
-            // Campo de mensagens do sistema + transcrição ao vivo enquanto ouve
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+            child: IntrinsicHeight(
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (hasSpokenText && _isListening)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: PosterHeadline(wide: false, fontSize: 52),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: PulsingMicButton(
+                      isListening: _isListening,
+                      soundLevel: _soundLevel,
+                      onPressed: _toggleVoice,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Conte sua vontade. A gente monta o roteiro do seu jeito.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      height: 1.4,
+                      color: AppTheme.mutedInk,
+                    ),
+                  ),
+                  if (spokenText.isNotEmpty && _isListening) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '“$spokenText”',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 16, height: 1.4),
+                    ),
+                  ],
+                  if (_voiceStatus != null) ...[
+                    const SizedBox(height: 6),
+                    Semantics(
+                      liveRegion: true,
                       child: Text(
-                        '“$spokenText”',
+                        _voiceStatus!,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 15.5,
-                          fontStyle: FontStyle.italic,
-                          color: AppTheme.ink,
-                          fontWeight: FontWeight.w600,
-                          height: 1.35,
+                          fontSize: 13.5,
+                          height: 1.4,
+                          color: AppTheme.mutedInk,
                         ),
                       ),
                     ),
-                  Text(
-                    _voiceStatus ??
-                        'Fale livremente o tipo de passeio que você imagina.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      color: AppTheme.mutedInk,
-                      height: 1.35,
-                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TactileOutlinedButton.icon(
+                          onPressed: _openTypingScreen,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 12,
+                            ),
+                          ),
+                          icon: const Icon(Icons.edit_outlined, size: 17),
+                          label: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Prefiro digitar'),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TactileOutlinedButton.icon(
+                          onPressed: _startSurpriseMe,
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppTheme.ink,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 12,
+                            ),
+                          ),
+                          icon: const Icon(Icons.shuffle, size: 17),
+                          label: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Me surpreenda'),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                  if (_lastSavedItinerary != null) ...[
+                    const SizedBox(height: 36),
+                    const Spacer(),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        TextButton.icon(
+                          onPressed: _openSavedItinerary,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppTheme.ink,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(
+                            Icons.play_arrow_outlined,
+                            size: 18,
+                          ),
+                          label: Text(
+                            _lastSavedItinerary!.isCompleted
+                                ? 'Último roteiro'
+                                : 'Acompanhar atual',
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: _openHistoryScreen,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppTheme.ink,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(Icons.history, size: 18),
+                          label: Text('Meus roteiros (${_history.length})'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 30),
-            // Botões sem ícones: "Prefiro digitar" e "Me surpreenda"
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _openTypingScreen,
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    child: const Text(
-                      'Prefiro digitar',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton.tonal(
-                    onPressed: _startSurpriseMe,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    child: const Text(
-                      'Me surpreenda',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (_lastSavedItinerary != null) ...[
-              const SizedBox(height: 18),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  TextButton.icon(
-                    onPressed: _openSavedItinerary,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppTheme.primary,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                    label: Text(
-                      _lastSavedItinerary!.isCompleted
-                          ? 'Último roteiro'
-                          : 'Acompanhar atual (${_lastSavedItinerary!.visitedCount}/${_lastSavedItinerary!.itinerary.stops.length})',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: _openHistoryScreen,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppTheme.mutedInk,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    icon: const Icon(Icons.history_rounded, size: 17),
-                    label: Text(
-                      'Meus roteiros (${_history.length})',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
-  // ---------------------------------------------------------------- Tela 2: Digitação (Livre de caixas e sem lag de teclado)
   Widget _buildTypingScreen() {
-    return ListView(
+    return SingleChildScrollView(
       key: const ValueKey('screen_typing'),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-      children: [
-        const Text(
-          'O que está afim de\nfazer hoje?',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            color: AppTheme.ink,
-            height: 1.15,
-            letterSpacing: -0.5,
-          ),
-        ),
-        const SizedBox(height: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+        const PrintLabel('01 / a vontade é sua'),
+        const SizedBox(height: 8),
+        const PosterSectionMark(),
+        const SizedBox(height: 14),
+        Text('O que você quer\nfazer hoje?', style: AppTheme.display(36)),
+        const SizedBox(height: 18),
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: _textController,
           builder: (context, value, _) {
@@ -1162,7 +1213,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(fontSize: 16, color: AppTheme.ink),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppTheme.paper,
                 hintText:
                     'Ex.: Quero visitar um museu acessível e tomar um café...',
                 suffixIcon: hasText
@@ -1179,7 +1230,7 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           },
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         const Text(
           'Sugestões',
           style: TextStyle(
@@ -1194,10 +1245,7 @@ class _HomeScreenState extends State<HomeScreen> {
           runSpacing: 8,
           children: _quickPrompts.map((prompt) {
             return ActionChip(
-              label: Text(
-                prompt,
-                style: const TextStyle(fontSize: 13.5),
-              ),
+              label: Text(prompt, style: const TextStyle(fontSize: 13.5)),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               onPressed: () {
                 _textController.text = prompt;
@@ -1209,11 +1257,40 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           }).toList(),
         ),
+        const SizedBox(height: 26),
+        const PrintLabel('Escolha o seu rolê'),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('Qual é a boa de hoje?', style: AppTheme.display(26)),
+            const PosterSparkle(size: 22, color: AppTheme.coral),
+            const PosterSparkle(size: 14, color: AppTheme.sky),
+          ],
+        ),
+        const SizedBox(height: 14),
+        for (final option in _moodOptions) ...[
+          DiscoveryCard(
+            compact: true,
+            label: option.label,
+            caption: option.caption,
+            color: option.color,
+            onTap: () {
+              _textController.text = option.prompt;
+              _enterConfigureFrom(
+                _HomeScreenStateMode.typing,
+                surprise: false,
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
       ],
+      ),
     );
   }
 
-  // ---------------------------------------------------------------- Tela 3: Wizard deslizável de Configuração
   Widget _buildConfigureWizard() {
     final progress = (_configPage + 1) / _totalConfigPages;
 
@@ -1238,6 +1315,7 @@ class _HomeScreenState extends State<HomeScreen> {
             controller: _configPageController,
             onPageChanged: (index) => setState(() => _configPage = index),
             children: [
+              if (_surpriseMeMode) _buildMoodStep(),
               _buildLocationStep(),
               _buildAccessibilityStep(),
               _buildBudgetStep(),
@@ -1251,25 +1329,24 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildStepFrame({
+    Key? key,
     required String title,
     required String subtitle,
     required Widget child,
   }) {
     return SingleChildScrollView(
+      key: key,
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.ink,
-              height: 1.15,
-              letterSpacing: -0.5,
-            ),
+          PrintLabel(
+            'Seu passeio / etapa ${_configPage + 1} de $_totalConfigPages',
           ),
+          const SizedBox(height: 8),
+          const PosterSectionMark(),
+          const SizedBox(height: 12),
+          Text(title, style: AppTheme.display(34)),
           const SizedBox(height: 6),
           Text(
             subtitle,
@@ -1279,8 +1356,47 @@ class _HomeScreenState extends State<HomeScreen> {
               height: 1.35,
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           child,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMoodStep() {
+    return _buildStepFrame(
+      key: const ValueKey('step_mood'),
+      title: 'Qual é a boa de hoje?',
+      subtitle:
+          'Escolha um estilo para guiar a surpresa ou siga em "Surpresa total".',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SelectableTile(
+            key: const ValueKey('mood_surprise_all'),
+            title: 'Surpresa total',
+            subtitle: 'Deixe o app combinar lugares variados para você',
+            selected: _selectedSurpriseMoodPrompt == null,
+            onTap: () => setState(() => _selectedSurpriseMoodPrompt = null),
+          ),
+          const SizedBox(height: 14),
+          for (final option in _moodOptions) ...[
+            DiscoveryCard(
+              key: ValueKey('mood_${option.label}'),
+              compact: true,
+              selected: _selectedSurpriseMoodPrompt == option.prompt,
+              label: option.label,
+              caption: option.caption,
+              color: option.color,
+              onTap: () => setState(() {
+                _selectedSurpriseMoodPrompt =
+                    _selectedSurpriseMoodPrompt == option.prompt
+                        ? null
+                        : option.prompt;
+              }),
+            ),
+            const SizedBox(height: 12),
+          ],
         ],
       ),
     );
@@ -1288,12 +1404,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildLocationStep() {
     return _buildStepFrame(
+      key: const ValueKey('step_location'),
       title: 'De onde você vai sair?',
       subtitle: 'Use seu GPS atual ou escolha um ponto manualmente no mapa.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _SelectableTile(
+            key: const ValueKey('loc_gps'),
             title: 'Meu GPS',
             subtitle: _loadingLocation
                 ? 'Obtendo localização atual...'
@@ -1313,6 +1431,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 12),
           _SelectableTile(
+            key: const ValueKey('loc_manual'),
             title: 'Inserir ponto manualmente',
             subtitle: _manualPoint?.label ??
                 'Toque para marcar o ponto de saída no mapa',
@@ -1327,6 +1446,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildAccessibilityStep() {
     return _buildStepFrame(
+      key: const ValueKey('step_accessibility'),
       title: 'Precisa de acessibilidade?',
       subtitle:
           'Quando ativado, removemos locais sem rampa ou sem selo de acessibilidade.',
@@ -1334,6 +1454,7 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _SelectableTile(
+            key: const ValueKey('acc_yes'),
             title: 'Sim, exigir acessibilidade',
             subtitle: 'Apenas locais com rampa e selo confirmado/parcial',
             selected: _accessible,
@@ -1341,6 +1462,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 12),
           _SelectableTile(
+            key: const ValueKey('acc_no'),
             title: 'Não é obrigatório',
             subtitle: 'Mostrar todas as opções disponíveis',
             selected: !_accessible,
@@ -1353,6 +1475,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildBudgetStep() {
     return _buildStepFrame(
+      key: const ValueKey('step_budget'),
       title: 'Qual o orçamento total?',
       subtitle: 'Soma estimada para todas as paradas do passeio.',
       child: Column(
@@ -1360,6 +1483,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           for (final option in _budgetOptions) ...[
             _SelectableTile(
+              key: ValueKey('budget_${option.value}'),
               title: option.label,
               subtitle: option.subtitle,
               selected: _budget == option.value,
@@ -1374,6 +1498,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildTransportStep() {
     return _buildStepFrame(
+      key: const ValueKey('step_transport'),
       title: 'Como vai se deslocar?',
       subtitle: 'Usamos essa escolha para estimar o tempo entre as paradas.',
       child: Column(
@@ -1381,6 +1506,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           for (final mode in TransportMode.values) ...[
             _SelectableTile(
+              key: ValueKey('transport_${mode.apiValue}'),
               title: mode.label,
               subtitle: switch (mode) {
                 TransportMode.aPe => 'Ideal para trajetos curtos e tranquilos',
@@ -1409,9 +1535,12 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return _buildStepFrame(
+      key: const ValueKey('step_stops_date'),
       title: 'Quantas paradas e quando?',
       subtitle: _surpriseMeMode
-          ? 'Modo Me surpreenda ativado — pronto para montar seu roteiro.'
+          ? (_selectedSurpriseMoodPrompt != null
+              ? 'Rolê escolhido: “$_selectedSurpriseMoodPrompt”'
+              : 'Modo Me surpreenda ativado — pronto para montar seu roteiro.')
           : 'Pedido: “${_textController.text.trim()}”',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1432,28 +1561,34 @@ class _HomeScreenState extends State<HomeScreen> {
               return Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(right: i < 4 ? 8 : 0),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => setState(() => _maxStops = count),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      decoration: BoxDecoration(
-                        color: selected ? AppTheme.primary : Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: selected
-                              ? AppTheme.primary
-                              : AppTheme.cardBorder,
-                        ),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    decoration: BoxDecoration(
+                      color: selected ? AppTheme.primary : AppTheme.paper,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: selected ? AppTheme.primary : AppTheme.cardBorder,
                       ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$count',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: selected ? Colors.white : AppTheme.ink,
+                    ),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      borderRadius: BorderRadius.circular(12),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => setState(() => _maxStops = count),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Center(
+                            child: Text(
+                              '$count',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                                color: selected ? AppTheme.paper : AppTheme.ink,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -1473,6 +1608,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 10),
           _SelectableTile(
+            key: const ValueKey('step_date_picker'),
             title: _formatFriendlyDate(_selectedDate),
             subtitle: 'Toque para alterar a data',
             selected: true,
@@ -1500,7 +1636,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppTheme.paper,
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(color: AppTheme.cardBorder),
                     ),
@@ -1524,6 +1660,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class _SelectableTile extends StatelessWidget {
   const _SelectableTile({
+    super.key,
     required this.title,
     required this.subtitle,
     required this.selected,
@@ -1539,56 +1676,68 @@ class _SelectableTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppTheme.primary.withValues(alpha: 0.09)
-              : Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected ? AppTheme.primary : AppTheme.cardBorder,
-            width: selected ? 1.6 : 1,
-          ),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      decoration: BoxDecoration(
+        color: selected ? AppTheme.sky : AppTheme.paper,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: selected ? AppTheme.primary : AppTheme.cardBorder,
+          width: selected ? 1.8 : 1.2,
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: selected ? AppTheme.primary : AppTheme.ink,
-                    ),
+        boxShadow: selected
+            ? const [BoxShadow(color: AppTheme.primary, offset: Offset(0, 3))]
+            : null,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          splashColor: AppTheme.primary.withValues(alpha: 0.10),
+          highlightColor: AppTheme.primary.withValues(alpha: 0.06),
+          hoverColor: AppTheme.primary.withValues(alpha: 0.05),
+          focusColor: AppTheme.primary.withValues(alpha: 0.06),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: selected ? AppTheme.primary : AppTheme.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppTheme.mutedInk,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      color: AppTheme.mutedInk,
-                    ),
+                ),
+                if (trailing != null)
+                  trailing!
+                else if (selected)
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: AppTheme.primary,
+                    size: 22,
                   ),
-                ],
-              ),
+              ],
             ),
-            if (trailing != null)
-              trailing!
-            else if (selected)
-              const Icon(
-                Icons.check_circle_rounded,
-                color: AppTheme.primary,
-                size: 22,
-              ),
-          ],
+          ),
         ),
       ),
     );

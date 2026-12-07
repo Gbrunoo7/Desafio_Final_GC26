@@ -1,3 +1,4 @@
+import 'tactile_button.dart';
 import 'package:flutter/material.dart';
 
 import '../models/itinerary.dart';
@@ -67,27 +68,21 @@ class StopDetailsSheet extends StatelessWidget {
                         'Parada ${index + 1} • ${place.categoriaLabel.toUpperCase()}',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: catColor,
                           letterSpacing: 0.5,
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        place.nome,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.ink,
-                        ),
-                      ),
+                      Text(place.nome, style: AppTheme.display(26)),
                     ],
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 14),
-            if (place.descricao != null && place.descricao!.trim().isNotEmpty) ...[
+            if (place.descricao != null &&
+                place.descricao!.trim().isNotEmpty) ...[
               Text(
                 place.descricao!,
                 style: const TextStyle(
@@ -98,6 +93,26 @@ class StopDetailsSheet extends StatelessWidget {
               ),
               const SizedBox(height: 14),
             ],
+            if (stop.justification != null &&
+                stop.justification!.trim().isNotEmpty) ...[
+              const Text(
+                'Por que esta parada',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                stop.justification!,
+                style: const TextStyle(height: 1.5, color: AppTheme.mutedInk),
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (stop.sameVenue.isNotEmpty) ...[
+              Text(
+                'No mesmo local: ${stop.sameVenue.map((p) => p.nome).join(', ')}',
+                style: const TextStyle(height: 1.5, color: AppTheme.mutedInk),
+              ),
+              const SizedBox(height: 16),
+            ],
             _DetailRow(
               icon: Icons.place_outlined,
               title: 'Endereço',
@@ -107,7 +122,7 @@ class StopDetailsSheet extends StatelessWidget {
               icon: Icons.near_me_outlined,
               title: 'Distância',
               value:
-                  '${LocationService.formatDistance(distanceFromUserKm)} do ponto de saída • ${place.ambienteLabel}',
+                  '${LocationService.formatDistance(distanceFromUserKm)} da sua posição • ${place.ambienteLabel}',
             ),
             _DetailRow(
               icon: Icons.schedule_outlined,
@@ -186,7 +201,7 @@ class StopDetailsSheet extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: FilledButton.icon(
+                  child: TactileButton.icon(
                     onPressed: onOpenMaps,
                     icon: const Icon(Icons.map_outlined, size: 18),
                     label: const Text('Google Maps'),
@@ -194,7 +209,7 @@ class StopDetailsSheet extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: TactileOutlinedButton.icon(
                     onPressed: onOpenWaze,
                     icon: const Icon(Icons.navigation_outlined, size: 18),
                     label: const Text('Waze'),
@@ -254,10 +269,7 @@ class _DetailRow extends StatelessWidget {
                 const SizedBox(height: 1),
                 Text(
                   value,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    color: AppTheme.ink,
-                  ),
+                  style: const TextStyle(fontSize: 13.5, color: AppTheme.ink),
                 ),
               ],
             ),
@@ -267,4 +279,3 @@ class _DetailRow extends StatelessWidget {
     );
   }
 }
-

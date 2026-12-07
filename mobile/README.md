@@ -11,6 +11,7 @@ Cliente Flutter do Fluxo 2 (tempo real). Comunica-se exclusivamente via HTTP com
 
 | Pacote | Uso |
 |---|---|
+| `flutter_localizations` | Localização `pt-BR` (calendário e componentes Material) |
 | `http` | `GET /health`, `POST /itineraries`, `POST /itineraries/stops/replace` |
 | `speech_to_text` | Transcrição local de voz (`pt_BR`) |
 | `flutter_map` + `latlong2` | Renderização OpenStreetMap, marcadores, rota e seleção manual |
@@ -28,10 +29,11 @@ Cliente Flutter do Fluxo 2 (tempo real). Comunica-se exclusivamente via HTTP com
 ```text
 mobile/
   android/  ios/  web/         configurações de plataforma (Android, iOS e Web)
+  assets/                      ilustrações (art/) e fontes locais (LilitaOne, AtkinsonHyperlegible)
   lib/
-    main.dart                  ponto de entrada e MaterialApp
+    main.dart                  ponto de entrada, MaterialApp e localização pt-BR
     config.dart                defaults de API, fallback de coordenadas e limites de caminhada
-    theme/app_theme.dart       tema Material 3, paleta e estilos por categoria
+    theme/app_theme.dart       tema Material 3 editorial, paleta e estilos por categoria
     models/
       place.dart               Place, LocationPoint, ScheduleInfo, AccessibilityInfo
       itinerary.dart           ItineraryRequest/Response, ItineraryStop, ReplaceStopRequest/Response, WeatherInfo, TransportMode
@@ -41,26 +43,25 @@ mobile/
       location_service.dart    GPS + fallback + cálculo Haversine
       voice_service.dart       wrapper de SpeechToText (pt_BR)
       navigation_service.dart  abertura externa Google Maps / Waze / URL
-      feedback_service.dart    leitura/escrita em SharedPreferences
+      feedback_service.dart    persistência local atômica de votos, histórico e configurações
     screens/
-      home_screen.dart         fluxo voz -> digitação -> wizard deslizável (PageView)
+      home_screen.dart         abertura editorial, voz -> digitação -> wizard deslizável (PageView)
       history_screen.dart      histórico local de roteiros passados com avaliação rápida
       manual_location_screen.dart  seleção manual de ponto de partida por toque no mapa
-      itinerary_screen.dart    progresso automático por GPS, abas Mapa | Resumo, troca e feedback
+      itinerary_screen.dart    layout responsivo (resumo + mapa), GPS, troca sem repetição com Desfazer e feedback
       map_screen.dart          tela dedicada envolvendo ItineraryMapView
     widgets/
+      editorial_widgets.dart   componentes visuais da identidade editorial/retrô
+      tactile_button.dart      botão tátil com estado pressionado e contraste alto
       pulsing_mic_button.dart  botão circular de voz com animação pulsante
-      user_menu_overlay.dart   painel lateral do usuário (direita->esquerda) e aviso de cancelamento (baixo->cima)
-      top_notification.dart    notificações flutuantes no topo via Overlay
+      user_menu_overlay.dart   painel lateral do usuário (direita->esquerda) e avisos (baixo->cima)
+      top_notification.dart    notificações flutuantes no topo via Overlay (com ação Desfazer)
       itinerary_map_view.dart  mapa OpenStreetMap com polyline, pinos e card inferior
-      summary_banner.dart      resumo de clima, custo honesto, tempo e distância
-      stop_card.dart           timeline de paradas com ações e feedback
+      summary_banner.dart      bilhete de resumo de clima, custo honesto, tempo e distância
+      stop_card.dart           timeline de paradas com ações, troca e feedback
       stop_details_sheet.dart  bottom sheet de horários, descrição, tags e link oficial
       accessibility_badge.dart selos de acessibilidade e rampa
-  test/
-    models_test.dart           serialização do contrato e Haversine
-    mock_api_service_test.dart geração, filtros e troca stateless
-    widget_test.dart           fluxos de UI (home, menu, wizard, mapa, resumo, troca, alerta)
+  test/                        25 testes unitários, de persistência, calendário, layout e fluxos de UI
 ```
 
 ## Comandos
