@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../config.dart';
 import '../models/itinerary.dart';
 import '../models/place.dart';
+import '../models/request_parser.dart';
 import '../services/api_service.dart';
 import '../services/feedback_service.dart';
 import '../services/location_service.dart';
@@ -20,7 +21,12 @@ import 'history_screen.dart';
 import 'itinerary_screen.dart';
 import 'manual_location_screen.dart';
 
-enum _HomeScreenStateMode { voice, typing, configure }
+/// voice/typing: o pedido. confirm: uma tela só com o que entendemos (substitui as 5 etapas).
+/// generating: espera com etapas. noResults: nenhum lugar, com correções rápidas.
+enum _HomeScreenStateMode { voice, typing, confirm, generating, noResults }
+
+/// Campos que vieram do texto do pedido: ficam em destaque na confirmação.
+enum _ParsedField { accessible, budget, transport, stops, date }
 
 enum _LocationSource { gps, manual }
 
@@ -43,10 +49,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int get _totalConfigPages => _surpriseMeMode ? 6 : 5;
-
   static const List<
-      ({String label, String prompt, String caption, Color color})>
+          ({String label, String prompt, String caption, Color color})>
       _moodOptions = [
     (
       label: 'Café & cultura',
@@ -89,12 +93,22 @@ class _HomeScreenState extends State<HomeScreen> {
   late final VoiceService _voiceService;
   final TextEditingController _textController = TextEditingController();
   final FocusNode _typingFocusNode = FocusNode();
-  final PageController _configPageController = PageController();
 
   _HomeScreenStateMode _mode = _HomeScreenStateMode.voice;
-  _HomeScreenStateMode _previousBeforeConfigure = _HomeScreenStateMode.voice;
-  int _configPage = 0;
+  _HomeScreenStateMode _previousBeforeConfirm = _HomeScreenStateMode.voice;
   bool _surpriseMeMode = false;
+  Set<_ParsedField> _fromText = {};
+  ParsedRequest _parsed = const ParsedRequest();
+  bool _usedLastRequest = false;
+
+  // Tela de espera: etapas avançam por tempo (a API responde de uma vez) e, se demorar,
+  // explicamos que o servidor pode estar acordando. Cancelar invalida a resposta pendente.
+  int _generatingStep = 0;
+  bool _generatingSlow = false;
+  final List<Timer> _generatingTimers = [];
+  int _requestToken = 0;
+
+  String _noResultsMessage = '';
   String? _selectedSurpriseMoodPrompt;
 
   double _budget = 100.0;
@@ -151,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _voiceService.stopListening();
     _textController.dispose();
     _typingFocusNode.dispose();
-    _configPageController.dispose();
+    _cancelGeneratingTimers();
     super.dispose();
   }
 
@@ -227,7 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
 
     _textController.text = cleaned;
-    _enterConfigureFrom(_HomeScreenStateMode.voice, surprise: false);
+    _enterConfirmFrom(_HomeScreenStateMode.voice, surprise: false);
   }
 
   Future<void> _toggleVoice() async {
@@ -238,7 +252,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final full = _textController.text.trim();
       if (full.isNotEmpty) {
         _voiceAdvanceTriggered = true;
-        _enterConfigureFrom(_HomeScreenStateMode.voice, surprise: false);
+        _enterConfirmFrom(_HomeScreenStateMode.voice, surprise: false);
       } else {
         setState(() {
           _isListening = false;
@@ -349,7 +363,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _startSurpriseMe() {
-    _enterConfigureFrom(_HomeScreenStateMode.voice, surprise: true);
+    _enterConfirmFrom(_HomeScreenStateMode.voice, surprise: true);
   }
 
   void _resetAndReturnHome() {
@@ -367,7 +381,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _lastHeardWords = '';
       _voiceAdvanceTriggered = false;
       _textController.clear();
-      _configPage = 0;
+      _fromText = {};
       _mode = _HomeScreenStateMode.voice;
     });
   }
@@ -380,7 +394,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _enterConfigureFrom(
+  void _enterConfirmFrom(
     _HomeScreenStateMode source, {
     required bool surprise,
   }) {
@@ -393,49 +407,256 @@ class _HomeScreenState extends State<HomeScreen> {
       _isListening = false;
       _soundLevel = 0.0;
       _voiceStatus = null;
-      _previousBeforeConfigure = source;
+      _previousBeforeConfirm = source;
       _surpriseMeMode = surprise;
       _selectedSurpriseMoodPrompt = null;
       if (surprise) {
         _lastHeardWords = '';
         _textController.clear();
       }
-      _configPage = 0;
-      _mode = _HomeScreenStateMode.configure;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_configPageController.hasClients) {
-        _configPageController.jumpToPage(0);
-      }
+      _prefillFromText();
+      _mode = _HomeScreenStateMode.confirm;
     });
   }
 
-  void _handleConfigBack() {
-    if (_configPage > 0) {
-      _configPageController.previousPage(
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-      );
+  /// Valores iniciais da confirmação: os do último roteiro (ou o padrão) e, por cima, o que o
+  /// texto do pedido diz. O que veio do texto fica em destaque.
+  void _prefillFromText() {
+    final last = _lastSavedItinerary?.request;
+    _usedLastRequest = last != null;
+    _budget = last?.budget ?? 100.0;
+    _transport = last?.transport ?? TransportMode.aPe;
+    _maxStops = last?.maxStops ?? 4;
+    _accessible = last?.accessible ?? false;
+    _selectedDate = DateTime.now();
+
+    _parsed = _surpriseMeMode
+        ? const ParsedRequest()
+        : parseRequestText(_textController.text);
+    final fields = <_ParsedField>{};
+    if (_parsed.accessible) {
+      _accessible = true;
+      fields.add(_ParsedField.accessible);
+    }
+    if (_parsed.budgetCap != null) {
+      _budget = _parsed.budgetCap!;
+      fields.add(_ParsedField.budget);
+    }
+    if (_parsed.transport != null) {
+      _transport = _parsed.transport;
+      fields.add(_ParsedField.transport);
+    }
+    if (_parsed.maxStops != null) {
+      _maxStops = _parsed.maxStops!;
+      fields.add(_ParsedField.stops);
+    }
+    if (_parsed.date != null) {
+      _selectedDate = _parsed.date!;
+      fields.add(_ParsedField.date);
+    }
+    _fromText = fields;
+  }
+
+  void _handleConfirmBack() {
+    setState(() {
+      _mode = _previousBeforeConfirm;
+      _voiceStatus = null;
+    });
+  }
+
+  void _editRequestText() {
+    _openTypingScreen();
+  }
+
+  void _cancelGeneratingTimers() {
+    for (final timer in _generatingTimers) {
+      timer.cancel();
+    }
+    _generatingTimers.clear();
+  }
+
+  void _cancelGenerating() {
+    _requestToken++;
+    _cancelGeneratingTimers();
+    setState(() {
+      _submitting = false;
+      _mode = _HomeScreenStateMode.confirm;
+    });
+  }
+
+  Future<T?> _showOptionsSheet<T>({
+    required String title,
+    String? note,
+    required List<({T value, String title, String subtitle})> options,
+    required bool Function(T value) isSelected,
+  }) {
+    return showModalBottomSheet<T>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.background,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * .8,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(title, style: AppTheme.display(26)),
+                if (note != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    note,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.4,
+                      color: AppTheme.mutedInk,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                for (final option in options) ...[
+                  _SelectableTile(
+                    title: option.title,
+                    subtitle: option.subtitle,
+                    selected: isSelected(option.value),
+                    onTap: () => Navigator.of(ctx).pop(option.value),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openLocationSheet() async {
+    final choice = await _showOptionsSheet<_LocationSource>(
+      title: 'De onde você vai sair?',
+      options: [
+        (
+          value: _LocationSource.gps,
+          title: 'Minha localização',
+          subtitle: _gpsResult?.statusMessage ?? 'Usar o GPS do aparelho',
+        ),
+        (
+          value: _LocationSource.manual,
+          title: 'Escolher no mapa',
+          subtitle: _manualPoint?.label ?? 'Marcar o ponto de saída no mapa',
+        ),
+      ],
+      isSelected: (value) => value == _locationSource,
+    );
+    if (!mounted || choice == null) return;
+    if (choice == _LocationSource.manual) {
+      await _pickManualLocation();
     } else {
-      setState(() {
-        _mode = _previousBeforeConfigure;
-        _voiceStatus = null;
-      });
+      setState(() => _locationSource = _LocationSource.gps);
+      if (_gpsResult == null || !_gpsResult!.isFromGps) _refreshLocation();
     }
   }
 
-  void _handleConfigNext() {
-    if (_configPage < _totalConfigPages - 1) {
-      _configPageController.nextPage(
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-      );
-    } else {
-      _generateItinerary();
-    }
+  Future<void> _openBudgetSheet() async {
+    final cap = _parsed.budgetCap;
+    final choice = await _showOptionsSheet<double>(
+      title: 'Quanto quer gastar?',
+      note: cap != null
+          ? 'Seu pedido diz ${cap == 0 ? '"sem gastar"' : 'até R\$ ${cap.round()}'}. '
+              'O roteiro respeita o que você escreveu; para mudar, edite o texto.'
+          : 'Soma estimada de todas as paradas.',
+      options: [
+        for (final option in _budgetOptions)
+          (value: option.value, title: option.label, subtitle: option.subtitle),
+      ],
+      isSelected: (value) => value == _budget,
+    );
+    if (!mounted || choice == null) return;
+    setState(() {
+      _budget = choice;
+      _fromText.remove(_ParsedField.budget);
+    });
   }
 
-  Future<void> _pickDate() async {
+  Future<void> _openTransportSheet() async {
+    final choice = await _showOptionsSheet<TransportMode>(
+      title: 'Como vai se deslocar?',
+      note: 'Usamos para estimar o tempo entre as paradas.',
+      options: [
+        for (final mode in TransportMode.values)
+          (
+            value: mode,
+            title: mode.label,
+            subtitle: switch (mode) {
+              TransportMode.aPe => 'Trajetos curtos e tranquilos',
+              TransportMode.bicicleta => 'Mais alcance pela cidade',
+              TransportMode.transportePublico => 'Ônibus ou metrô',
+              TransportMode.carro => 'Carro próprio ou aplicativo',
+            },
+          ),
+      ],
+      isSelected: (value) => value == _transport,
+    );
+    if (!mounted || choice == null) return;
+    setState(() {
+      _transport = choice;
+      _fromText.remove(_ParsedField.transport);
+    });
+  }
+
+  Future<void> _openStopsSheet() async {
+    final choice = await _showOptionsSheet<int>(
+      title: 'Quantas paradas?',
+      options: [
+        for (var count = 1; count <= 5; count++)
+          (
+            value: count,
+            title: _stopsLabel(count),
+            subtitle: switch (count) {
+              1 => 'Um lugar só, sem pressa',
+              2 || 3 => 'Um passeio de meio período',
+              _ => 'Para aproveitar o dia',
+            },
+          ),
+      ],
+      isSelected: (value) => value == _maxStops,
+    );
+    if (!mounted || choice == null) return;
+    setState(() {
+      _maxStops = choice;
+      _fromText.remove(_ParsedField.stops);
+    });
+  }
+
+  void _toggleAccessibility() {
+    if (_accessible && _parsed.accessible) {
+      showTopNotification(
+        context,
+        'Seu pedido fala em acessibilidade, então o filtro fica ligado. Para tirar, edite o texto.',
+      );
+      return;
+    }
+    setState(() => _accessible = !_accessible);
+  }
+
+  String _stopsLabel(int count) => count == 1 ? '1 parada' : '$count paradas';
+
+  String get _startingPreview {
+    if (_locationSource == _LocationSource.manual && _manualPoint != null) {
+      return _manualPoint!.label;
+    }
+    if (_loadingLocation) return 'Obtendo sua localização…';
+    if (_gpsResult == null) return 'Sua localização';
+    return _gpsResult!.isFromGps
+        ? 'Sua localização atual'
+        : 'Centro de Porto Alegre (sem GPS)';
+  }
+
+  Future<bool> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
@@ -454,9 +675,12 @@ class _HomeScreenState extends State<HomeScreen> {
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 90)),
     );
-    if (picked != null && mounted) {
-      setState(() => _selectedDate = picked);
-    }
+    if (picked == null || !mounted) return false;
+    setState(() {
+      _selectedDate = picked;
+      _fromText.remove(_ParsedField.date);
+    });
+    return true;
   }
 
   String _formatIsoDate(DateTime date) {
@@ -478,14 +702,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return '$d/$m/${date.year}';
   }
 
-  String _budgetShortLabel() {
-    if (_budget == 0) return 'Grátis';
-    if (_budget >= 500) return 'Livre';
-    return 'Até R\$ ${_budget.round()}';
-  }
-
   bool get _canGenerate {
-    if (_mode != _HomeScreenStateMode.configure) return false;
+    if (_mode != _HomeScreenStateMode.confirm &&
+        _mode != _HomeScreenStateMode.noResults) {
+      return false;
+    }
     return _surpriseMeMode || _textController.text.trim().isNotEmpty;
   }
 
@@ -539,13 +760,44 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  static const List<String> _generatingSteps = [
+    'Lendo seu pedido',
+    'Vendo a previsão do tempo',
+    'Escolhendo os lugares',
+    'Calculando distâncias e custo',
+  ];
+
+  void _startGeneratingProgress() {
+    _cancelGeneratingTimers();
+    _generatingStep = 0;
+    _generatingSlow = false;
+    void at(int ms, VoidCallback change) {
+      _generatingTimers.add(Timer(Duration(milliseconds: ms), () {
+        if (mounted && _mode == _HomeScreenStateMode.generating) {
+          setState(change);
+        }
+      }));
+    }
+
+    at(700, () => _generatingStep = 1);
+    at(1800, () => _generatingStep = 2);
+    at(4000, () => _generatingStep = 3);
+    // O plano gratuito do Render "dorme": a primeira requisição leva até ~50 s.
+    at(9000, () => _generatingSlow = true);
+  }
+
   Future<void> _generateItinerary() async {
     if (_submitting || !_canGenerate) return;
 
     if (!await _confirmIfActiveItinerary()) return;
     if (!mounted) return;
 
-    setState(() => _submitting = true);
+    final token = ++_requestToken;
+    setState(() {
+      _submitting = true;
+      _mode = _HomeScreenStateMode.generating;
+    });
+    _startGeneratingProgress();
 
     try {
       final LocationPoint location;
@@ -578,6 +830,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
       final api = _resolveApiService();
       final response = await api.createItinerary(request);
+      if (!mounted || token != _requestToken) return; // cancelado
+      _cancelGeneratingTimers();
       final now = DateTime.now();
 
       await _feedbackService.saveItinerary(
@@ -613,26 +867,94 @@ class _HomeScreenState extends State<HomeScreen> {
       _resetAndReturnHome();
       await _reloadLocalState();
     } on ApiException catch (error) {
-      if (!mounted) return;
-      _showErrorDialog(error.message);
+      if (!mounted || token != _requestToken) return;
+      if (error.statusCode == 404) {
+        setState(() {
+          _noResultsMessage = error.message;
+          _mode = _HomeScreenStateMode.noResults;
+        });
+      } else {
+        setState(() => _mode = _HomeScreenStateMode.confirm);
+        _showErrorDialog(error.message,
+            connectionProblem: error.statusCode == null);
+      }
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || token != _requestToken) return;
+      setState(() => _mode = _HomeScreenStateMode.confirm);
       _showErrorDialog('Erro inesperado ao gerar seu itinerário.');
     } finally {
-      if (mounted) {
+      if (mounted && token == _requestToken) {
+        _cancelGeneratingTimers();
         setState(() => _submitting = false);
       }
     }
   }
 
-  void _showErrorDialog(String message) {
+  /// Correções de um toque para "nenhum lugar", a partir do motivo que a API devolve
+  /// (`explain_no_candidates` no backend). Só oferece o que a API vai de fato aceitar: se o
+  /// texto pede "sem gastar", aumentar o orçamento na tela não mudaria nada.
+  List<({String title, String subtitle, Future<void> Function() apply})>
+      _quickFixes() {
+    final reason = normalizeText(_noResultsMessage);
+    final fixes =
+        <({String title, String subtitle, Future<void> Function() apply})>[];
+
+    if (reason.contains('orcamento') && _budget < 500) {
+      final next = _budgetOptions
+          .map((o) => o.value)
+          .firstWhere((v) => v > _budget, orElse: () => 500);
+      final cap = _parsed.budgetCap;
+      if (cap == null || cap >= next) {
+        final label = next >= 500
+            ? 'Liberar o orçamento'
+            : 'Aceitar até R\$ ${next.round()}';
+        fixes.add((
+          title: label,
+          subtitle: _budget == 0
+              ? 'Inclui lugares com preço não informado'
+              : 'Mais lugares entram no roteiro',
+          apply: () async {
+            setState(() => _budget = next);
+            await _generateItinerary();
+          },
+        ));
+      }
+    }
+    if (reason.contains('chuva') || reason.contains('data')) {
+      fixes.add((
+        title: 'Escolher outra data',
+        subtitle: reason.contains('chuva')
+            ? 'Em um dia sem chuva, parques e praças voltam'
+            : 'Outros lugares abrem em outros dias',
+        apply: () async {
+          if (await _pickDate()) await _generateItinerary();
+        },
+      ));
+    }
+    if (_maxStops > 1 && fixes.isEmpty) {
+      fixes.add((
+        title: 'Tentar com menos paradas',
+        subtitle: 'Fica mais fácil achar lugares que combinam',
+        apply: () async {
+          setState(() => _maxStops = (_maxStops - 2).clamp(1, 5));
+          await _generateItinerary();
+        },
+      ));
+    }
+    return fixes;
+  }
+
+  void _showErrorDialog(String message, {bool connectionProblem = false}) {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Não foi possível gerar o roteiro'),
         content: Text(message),
         actions: [
-          if (!_useMock && widget.apiServiceOverride == null)
+          // Modo simulado só ajuda quando a API está fora do ar, não para filtros.
+          if (connectionProblem &&
+              !_useMock &&
+              widget.apiServiceOverride == null)
             TextButton(
               onPressed: () async {
                 Navigator.of(ctx).pop();
@@ -641,7 +963,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 setState(() => _useMock = true);
                 showTopNotification(
                   context,
-                  'Modo simulado ativado! Toque em "Gerar itinerário" novamente.',
+                  'Modo simulado ativado! Toque em "Gerar roteiro" novamente.',
                 );
               },
               child: const Text('Usar modo simulado'),
@@ -857,27 +1179,47 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
+    if (_mode == _HomeScreenStateMode.generating) {
+      return AppBar(automaticallyImplyLeading: false);
+    }
+
+    if (_mode == _HomeScreenStateMode.noResults) {
+      return AppBar(
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          tooltip: 'Voltar ao pedido',
+          onPressed: () => setState(() => _mode = _HomeScreenStateMode.confirm),
+          icon: const Icon(Icons.arrow_back_rounded, size: 26),
+        ),
+      );
+    }
+
     return AppBar(
       automaticallyImplyLeading: false,
       leading: IconButton(
-        tooltip: 'Encerrar e voltar para a home',
-        onPressed: _confirmCancelToHome,
-        icon: const Icon(Icons.close_rounded, size: 26),
+        tooltip: _mode == _HomeScreenStateMode.confirm
+            ? 'Voltar'
+            : 'Encerrar e voltar para a home',
+        onPressed: _mode == _HomeScreenStateMode.confirm
+            ? _handleConfirmBack
+            : _confirmCancelToHome,
+        icon: Icon(
+          _mode == _HomeScreenStateMode.confirm
+              ? Icons.arrow_back_rounded
+              : Icons.close_rounded,
+          size: 26,
+        ),
       ),
+      title: _mode == _HomeScreenStateMode.confirm
+          ? const PrintLabel('Seu pedido')
+          : null,
+      centerTitle: true,
       actions: [
-        if (_mode == _HomeScreenStateMode.configure)
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(
-              child: Text(
-                '${_configPage + 1} / $_totalConfigPages',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.mutedInk,
-                ),
-              ),
-            ),
+        if (_mode == _HomeScreenStateMode.confirm)
+          IconButton(
+            tooltip: 'Encerrar e voltar para a home',
+            onPressed: _confirmCancelToHome,
+            icon: const Icon(Icons.close_rounded, size: 26),
           ),
       ],
     );
@@ -896,7 +1238,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 child: TactileButton(
                   onPressed: hasText
-                      ? () => _enterConfigureFrom(
+                      ? () => _enterConfirmFrom(
                             _HomeScreenStateMode.typing,
                             surprise: false,
                           )
@@ -916,76 +1258,30 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    if (_mode == _HomeScreenStateMode.configure) {
-      final isLast = _configPage == _totalConfigPages - 1;
+    if (_mode == _HomeScreenStateMode.confirm) {
       return SafeArea(
         child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-          decoration: const BoxDecoration(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+          decoration: BoxDecoration(
             color: AppTheme.background,
-            border: Border(top: BorderSide(color: AppTheme.cardBorder)),
+            border: Border(
+              top: BorderSide(color: AppTheme.primary.withValues(alpha: .12)),
+            ),
           ),
-          child: Row(
-            children: [
-              TactileOutlinedButton.icon(
-                onPressed: _submitting ? null : _handleConfigBack,
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: AppTheme.sky,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                ),
-                icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                label: const Text(
-                  'Voltar',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
+          child: SizedBox(
+            width: double.infinity,
+            child: TactileButton.icon(
+              key: const ValueKey('generate-itinerary'),
+              onPressed: _submitting ? null : _generateItinerary,
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 16),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TactileButton(
-                  onPressed: _submitting ? null : _handleConfigNext,
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 14,
-                    ),
-                  ),
-                  child: _submitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: AppTheme.ink,
-                          ),
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Flexible(
-                                child: Text(
-                              isLast ? 'Gerar itinerário' : 'Continuar',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontFamily: 'Atkinson',
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            )),
-                            const SizedBox(width: 8),
-                            Icon(
-                              isLast
-                                  ? Icons.route_outlined
-                                  : Icons.arrow_forward_rounded,
-                              size: 18,
-                            ),
-                          ],
-                        ),
-                ),
+              icon: const Icon(Icons.route_outlined, size: 20),
+              label: Text(
+                'Gerar roteiro',
+                style: AppTheme.display(20),
               ),
-            ],
+            ),
           ),
         ),
       );
@@ -1010,7 +1306,9 @@ class _HomeScreenState extends State<HomeScreen> {
               child: switch (_mode) {
                 _HomeScreenStateMode.voice => _buildVoiceScreen(),
                 _HomeScreenStateMode.typing => _buildTypingScreen(),
-                _HomeScreenStateMode.configure => _buildConfigureWizard(),
+                _HomeScreenStateMode.confirm => _buildConfirmScreen(),
+                _HomeScreenStateMode.generating => _buildGeneratingScreen(),
+                _HomeScreenStateMode.noResults => _buildNoResultsScreen(),
               },
             ),
           ),
@@ -1186,215 +1484,103 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-        const PrintLabel('01 / a vontade é sua'),
-        const SizedBox(height: 8),
-        const PosterSectionMark(),
-        const SizedBox(height: 14),
-        Text('O que você quer\nfazer hoje?', style: AppTheme.display(36)),
-        const SizedBox(height: 18),
-        ValueListenableBuilder<TextEditingValue>(
-          valueListenable: _textController,
-          builder: (context, value, _) {
-            final hasText = value.text.trim().isNotEmpty;
-            return TextField(
-              controller: _textController,
-              focusNode: _typingFocusNode,
-              maxLines: 4,
-              minLines: 3,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (val) {
-                if (val.trim().isNotEmpty) {
-                  _enterConfigureFrom(
-                    _HomeScreenStateMode.typing,
-                    surprise: false,
-                  );
-                }
-              },
-              style: const TextStyle(fontSize: 16, color: AppTheme.ink),
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: AppTheme.paper,
-                hintText:
-                    'Ex.: Quero visitar um museu acessível e tomar um café...',
-                suffixIcon: hasText
-                    ? IconButton(
-                        tooltip: 'Limpar',
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: () {
-                          _lastHeardWords = '';
-                          _textController.clear();
-                        },
-                      )
-                    : null,
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 20),
-        const Text(
-          'Sugestões',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: AppTheme.mutedInk,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _quickPrompts.map((prompt) {
-            return ActionChip(
-              label: Text(prompt, style: const TextStyle(fontSize: 13.5)),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              onPressed: () {
-                _textController.text = prompt;
-                _enterConfigureFrom(
-                  _HomeScreenStateMode.typing,
-                  surprise: false,
-                );
-              },
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 26),
-        const PrintLabel('Escolha o seu rolê'),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text('Qual é a boa de hoje?', style: AppTheme.display(26)),
-            const PosterSparkle(size: 22, color: AppTheme.coral),
-            const PosterSparkle(size: 14, color: AppTheme.sky),
-          ],
-        ),
-        const SizedBox(height: 14),
-        for (final option in _moodOptions) ...[
-          DiscoveryCard(
-            compact: true,
-            label: option.label,
-            caption: option.caption,
-            color: option.color,
-            onTap: () {
-              _textController.text = option.prompt;
-              _enterConfigureFrom(
-                _HomeScreenStateMode.typing,
-                surprise: false,
+          const PrintLabel('01 / a vontade é sua'),
+          const SizedBox(height: 8),
+          const PosterSectionMark(),
+          const SizedBox(height: 14),
+          Text('O que você quer\nfazer hoje?', style: AppTheme.display(36)),
+          const SizedBox(height: 18),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _textController,
+            builder: (context, value, _) {
+              final hasText = value.text.trim().isNotEmpty;
+              return TextField(
+                controller: _textController,
+                focusNode: _typingFocusNode,
+                maxLines: 4,
+                minLines: 3,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (val) {
+                  if (val.trim().isNotEmpty) {
+                    _enterConfirmFrom(
+                      _HomeScreenStateMode.typing,
+                      surprise: false,
+                    );
+                  }
+                },
+                style: const TextStyle(fontSize: 16, color: AppTheme.ink),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: AppTheme.paper,
+                  hintText:
+                      'Ex.: Quero visitar um museu acessível e tomar um café...',
+                  suffixIcon: hasText
+                      ? IconButton(
+                          tooltip: 'Limpar',
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () {
+                            _lastHeardWords = '';
+                            _textController.clear();
+                          },
+                        )
+                      : null,
+                ),
               );
             },
           ),
-          const SizedBox(height: 12),
-        ],
-      ],
-      ),
-    );
-  }
-
-  Widget _buildConfigureWizard() {
-    final progress = (_configPage + 1) / _totalConfigPages;
-
-    return Column(
-      key: const ValueKey('screen_configure'),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 5,
-              // cardBorder tem a mesma cor de primary: a barra parecia sempre cheia.
-              backgroundColor: AppTheme.primary.withValues(alpha: .12),
-              color: AppTheme.primary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: PageView(
-            controller: _configPageController,
-            onPageChanged: (index) => setState(() => _configPage = index),
-            children: [
-              if (_surpriseMeMode) _buildMoodStep(),
-              _buildLocationStep(),
-              _buildAccessibilityStep(),
-              _buildBudgetStep(),
-              _buildTransportStep(),
-              _buildStopsAndDateStep(),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStepFrame({
-    Key? key,
-    required String title,
-    required String subtitle,
-    required Widget child,
-  }) {
-    return SingleChildScrollView(
-      key: key,
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PrintLabel(
-            'Seu passeio / etapa ${_configPage + 1} de $_totalConfigPages',
-          ),
-          const SizedBox(height: 8),
-          const PosterSectionMark(),
-          const SizedBox(height: 12),
-          Text(title, style: AppTheme.display(34)),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            style: const TextStyle(
-              fontSize: 14,
+          const SizedBox(height: 20),
+          const Text(
+            'Sugestões',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
               color: AppTheme.mutedInk,
-              height: 1.35,
             ),
           ),
-          const SizedBox(height: 24),
-          child,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMoodStep() {
-    return _buildStepFrame(
-      key: const ValueKey('step_mood'),
-      title: 'Qual é a boa de hoje?',
-      subtitle:
-          'Escolha um estilo para guiar a surpresa ou siga em "Surpresa total".',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SelectableTile(
-            key: const ValueKey('mood_surprise_all'),
-            title: 'Surpresa total',
-            subtitle: 'Deixe o app combinar lugares variados para você',
-            selected: _selectedSurpriseMoodPrompt == null,
-            onTap: () => setState(() => _selectedSurpriseMoodPrompt = null),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _quickPrompts.map((prompt) {
+              return ActionChip(
+                label: Text(prompt, style: const TextStyle(fontSize: 13.5)),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                onPressed: () {
+                  _textController.text = prompt;
+                  _enterConfirmFrom(
+                    _HomeScreenStateMode.typing,
+                    surprise: false,
+                  );
+                },
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 26),
+          const PrintLabel('Escolha o seu rolê'),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text('Qual é a boa de hoje?', style: AppTheme.display(26)),
+              const PosterSparkle(size: 22, color: AppTheme.coral),
+              const PosterSparkle(size: 14, color: AppTheme.sky),
+            ],
           ),
           const SizedBox(height: 14),
           for (final option in _moodOptions) ...[
             DiscoveryCard(
-              key: ValueKey('mood_${option.label}'),
               compact: true,
-              selected: _selectedSurpriseMoodPrompt == option.prompt,
               label: option.label,
               caption: option.caption,
               color: option.color,
-              onTap: () => setState(() {
-                _selectedSurpriseMoodPrompt =
-                    _selectedSurpriseMoodPrompt == option.prompt
-                        ? null
-                        : option.prompt;
-              }),
+              onTap: () {
+                _textController.text = option.prompt;
+                _enterConfirmFrom(
+                  _HomeScreenStateMode.typing,
+                  surprise: false,
+                );
+              },
             ),
             const SizedBox(height: 12),
           ],
@@ -1403,255 +1589,320 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildLocationStep() {
-    return _buildStepFrame(
-      key: const ValueKey('step_location'),
-      title: 'De onde você vai sair?',
-      subtitle: 'Use seu GPS atual ou escolha um ponto manualmente no mapa.',
+  Widget _buildConfirmScreen() {
+    final requestText = _textController.text.trim();
+    final hasHighlights = _fromText.isNotEmpty;
+    return SingleChildScrollView(
+      key: const ValueKey('screen_confirm'),
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SelectableTile(
-            key: const ValueKey('loc_gps'),
-            title: 'Meu GPS',
-            subtitle: _loadingLocation
-                ? 'Obtendo localização atual...'
-                : (_gpsResult?.statusMessage ?? 'Usar localização atual'),
-            selected: _locationSource == _LocationSource.gps,
-            onTap: () {
-              setState(() => _locationSource = _LocationSource.gps);
-              if (_gpsResult == null) _refreshLocation();
-            },
-            trailing: _locationSource == _LocationSource.gps
-                ? IconButton(
-                    tooltip: 'Atualizar GPS',
-                    icon: const Icon(Icons.refresh, size: 20),
-                    onPressed: _loadingLocation ? null : _refreshLocation,
-                  )
-                : null,
-          ),
-          const SizedBox(height: 12),
-          _SelectableTile(
-            key: const ValueKey('loc_manual'),
-            title: 'Inserir ponto manualmente',
-            subtitle: _manualPoint?.label ??
-                'Toque para marcar o ponto de saída no mapa',
-            selected: _locationSource == _LocationSource.manual,
-            onTap: _pickManualLocation,
-            trailing: const Icon(Icons.chevron_right_rounded),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAccessibilityStep() {
-    return _buildStepFrame(
-      key: const ValueKey('step_accessibility'),
-      title: 'Precisa de acessibilidade?',
-      subtitle:
-          'Quando ativado, removemos locais sem rampa ou sem selo de acessibilidade.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SelectableTile(
-            key: const ValueKey('acc_yes'),
-            title: 'Sim, exigir acessibilidade',
-            subtitle: 'Apenas locais com rampa e selo confirmado/parcial',
-            selected: _accessible,
-            onTap: () => setState(() => _accessible = true),
-          ),
-          const SizedBox(height: 12),
-          _SelectableTile(
-            key: const ValueKey('acc_no'),
-            title: 'Não é obrigatório',
-            subtitle: 'Mostrar todas as opções disponíveis',
-            selected: !_accessible,
-            onTap: () => setState(() => _accessible = false),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBudgetStep() {
-    return _buildStepFrame(
-      key: const ValueKey('step_budget'),
-      title: 'Qual o orçamento total?',
-      subtitle: 'Soma estimada para todas as paradas do passeio.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final option in _budgetOptions) ...[
-            _SelectableTile(
-              key: ValueKey('budget_${option.value}'),
-              title: option.label,
-              subtitle: option.subtitle,
-              selected: _budget == option.value,
-              onTap: () => setState(() => _budget = option.value),
-            ),
-            const SizedBox(height: 10),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTransportStep() {
-    return _buildStepFrame(
-      key: const ValueKey('step_transport'),
-      title: 'Como vai se deslocar?',
-      subtitle: 'Usamos essa escolha para estimar o tempo entre as paradas.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final mode in TransportMode.values) ...[
-            _SelectableTile(
-              key: ValueKey('transport_${mode.apiValue}'),
-              title: mode.label,
-              subtitle: switch (mode) {
-                TransportMode.aPe => 'Ideal para trajetos curtos e tranquilos',
-                TransportMode.bicicleta => 'Mais alcance pela cidade',
-                TransportMode.transportePublico => 'Ônibus ou metrô',
-                TransportMode.carro => 'Carro próprio ou aplicativo',
-              },
-              selected: _transport == mode,
-              onTap: () => setState(() => _transport = mode),
-            ),
-            const SizedBox(height: 10),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStopsAndDateStep() {
-    final summaryChips = <String>[
-      _locationSource == _LocationSource.manual && _manualPoint != null
-          ? 'Ponto manual'
-          : 'Meu GPS',
-      if (_accessible) 'Acessível',
-      _budgetShortLabel(),
-      if (_transport != null) _transport!.label,
-    ];
-
-    return _buildStepFrame(
-      key: const ValueKey('step_stops_date'),
-      title: 'Quantas paradas e quando?',
-      subtitle: _surpriseMeMode
-          ? (_selectedSurpriseMoodPrompt != null
-              ? 'Rolê escolhido: “$_selectedSurpriseMoodPrompt”'
-              : 'Modo Me surpreenda ativado — pronto para montar seu roteiro.')
-          : 'Pedido: “${_textController.text.trim()}”',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Número máximo de paradas',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.ink,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: List.generate(5, (i) {
-              final count = i + 1;
-              final selected = _maxStops == count;
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: i < 4 ? 8 : 0),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    decoration: BoxDecoration(
-                      color: selected ? AppTheme.primary : AppTheme.paper,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: selected ? AppTheme.primary : AppTheme.cardBorder,
-                      ),
-                    ),
-                    child: Material(
-                      type: MaterialType.transparency,
-                      borderRadius: BorderRadius.circular(12),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => setState(() => _maxStops = count),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Center(
-                            child: Text(
-                              '$count',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w600,
-                                color: selected ? AppTheme.paper : AppTheme.ink,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+          if (_surpriseMeMode) ...[
+            Text('Qual é a boa de hoje?', style: AppTheme.display(30)),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _ConfirmChip(
+                  key: const ValueKey('mood_surprise_all'),
+                  label: 'Surpresa total',
+                  highlighted: _selectedSurpriseMoodPrompt == null,
+                  onTap: () =>
+                      setState(() => _selectedSurpriseMoodPrompt = null),
+                ),
+                for (final option in _moodOptions)
+                  _ConfirmChip(
+                    key: ValueKey('mood_${option.label}'),
+                    label: option.label,
+                    highlighted: _selectedSurpriseMoodPrompt == option.prompt,
+                    onTap: () => setState(
+                      () => _selectedSurpriseMoodPrompt = option.prompt,
                     ),
                   ),
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: 24),
-          const Text(
-            'Data do passeio',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.ink,
+              ],
             ),
+            const SizedBox(height: 24),
+            Text('E o resto, tudo certo?', style: AppTheme.display(26)),
+          ] else ...[
+            _RequestQuote(
+              text: requestText,
+              fromVoice: _previousBeforeConfirm == _HomeScreenStateMode.voice,
+              onEdit: _editRequestText,
+            ),
+            const SizedBox(height: 22),
+            Text('Entendi assim. Tudo certo?', style: AppTheme.display(30)),
+          ],
+          const SizedBox(height: 4),
+          const Text(
+            'Toque em um item para mudar.',
+            style: TextStyle(fontSize: 15, color: AppTheme.mutedInk),
+          ),
+          const SizedBox(height: 16),
+          _ConfirmRow(
+            key: const ValueKey('confirm_location'),
+            icon: Icons.place_outlined,
+            label: 'Saindo de',
+            value: _startingPreview,
+            onTap: _openLocationSheet,
           ),
           const SizedBox(height: 10),
-          _SelectableTile(
+          _ConfirmRow(
             key: const ValueKey('step_date_picker'),
-            title: _formatFriendlyDate(_selectedDate),
-            subtitle: 'Toque para alterar a data',
-            selected: true,
+            icon: Icons.calendar_today_outlined,
+            label: 'Quando',
+            value: _formatFriendlyDate(_selectedDate),
+            highlighted: _fromText.contains(_ParsedField.date),
             onTap: _pickDate,
-            trailing: const Icon(Icons.calendar_today_outlined, size: 19),
           ),
-          const SizedBox(height: 22),
-          const Text(
-            'Resumo das suas escolhas',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _ConfirmChip(
+                key: const ValueKey('confirm_transport'),
+                label: _transport?.label ?? 'Transporte',
+                icon: switch (_transport) {
+                  TransportMode.aPe => Icons.directions_walk,
+                  TransportMode.bicicleta => Icons.directions_bike,
+                  TransportMode.transportePublico =>
+                    Icons.directions_bus_outlined,
+                  TransportMode.carro => Icons.directions_car_outlined,
+                  null => Icons.route_outlined,
+                },
+                highlighted: _fromText.contains(_ParsedField.transport),
+                onTap: _openTransportSheet,
+              ),
+              _ConfirmChip(
+                key: const ValueKey('confirm_budget'),
+                label: _budget == 0
+                    ? 'Só gratuito'
+                    : _budget >= 500
+                        ? 'Orçamento livre'
+                        : 'Até R\$ ${_budget.round()}',
+                icon: Icons.payments_outlined,
+                highlighted: _fromText.contains(_ParsedField.budget),
+                onTap: _openBudgetSheet,
+              ),
+              _ConfirmChip(
+                key: const ValueKey('confirm_stops'),
+                label: _stopsLabel(_maxStops),
+                icon: Icons.format_list_numbered,
+                highlighted: _fromText.contains(_ParsedField.stops),
+                onTap: _openStopsSheet,
+              ),
+              _ConfirmChip(
+                key: const ValueKey('confirm_accessible'),
+                label: _accessible ? 'Acessível' : '+ Acessibilidade',
+                icon: Icons.accessible,
+                dashed: !_accessible,
+                highlighted: _fromText.contains(_ParsedField.accessible),
+                selected: _accessible,
+                onTap: _toggleAccessibility,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            [
+              if (hasHighlights) 'Em destaque: o que veio do seu pedido.',
+              _usedLastRequest
+                  ? 'O resto repete o seu último roteiro.'
+                  : 'O resto é o padrão.',
+            ].join(' '),
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.45,
               color: AppTheme.mutedInk,
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGeneratingScreen() {
+    final summary = [
+      if (_transport != null) _transport!.label,
+      _budget == 0
+          ? 'só gratuito'
+          : _budget >= 500
+              ? 'orçamento livre'
+              : 'até R\$ ${_budget.round()}',
+      _formatFriendlyDate(_selectedDate).toLowerCase(),
+    ].join(' · ');
+    final request = _surpriseMeMode
+        ? (_selectedSurpriseMoodPrompt ?? 'Surpresa total')
+        : _textController.text.trim();
+
+    return SingleChildScrollView(
+      key: const ValueKey('screen_generating'),
+      padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: AppTheme.sky,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.primary, width: 2),
+              boxShadow: const [
+                BoxShadow(color: AppTheme.primary, offset: Offset(0, 4)),
+              ],
+            ),
+            child: const Icon(Icons.route_outlined, size: 36),
+          ),
+          const SizedBox(height: 28),
+          Semantics(
+            liveRegion: true,
+            child: Text('Montando seu passeio', style: AppTheme.display(32)),
+          ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: summaryChips
-                .map(
-                  (label) => Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.paper,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: AppTheme.cardBorder),
-                    ),
-                    child: Text(
-                      label,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.ink,
-                      ),
+          Text(
+            request.isEmpty ? summary : '“$request”\n$summary',
+            style: const TextStyle(
+              fontSize: 16,
+              height: 1.45,
+              color: AppTheme.mutedInk,
+            ),
+          ),
+          const SizedBox(height: 28),
+          for (var i = 0; i < _generatingSteps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: _GeneratingStep(
+                label: _generatingSteps[i],
+                state: i < _generatingStep
+                    ? _StepState.done
+                    : i == _generatingStep
+                        ? _StepState.active
+                        : _StepState.pending,
+              ),
+            ),
+          if (_generatingSlow) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.primary, width: 2),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Está demorando um pouco mais',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'O servidor estava em repouso e está acordando. '
+                    'Leva até 1 minuto, só na primeira vez.',
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.45,
+                      color: AppTheme.mutedInk,
                     ),
                   ),
-                )
-                .toList(),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Center(
+            child: TextButton(
+              onPressed: _cancelGenerating,
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.ink,
+                minimumSize: const Size(88, 48),
+              ),
+              child: const Text(
+                'Cancelar',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  decoration: TextDecoration.underline,
+                  decorationColor: AppTheme.accent,
+                  decorationThickness: 2,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNoResultsScreen() {
+    final fixes = _quickFixes();
+    return SingleChildScrollView(
+      key: const ValueKey('screen_no_results'),
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppTheme.pink,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppTheme.primary, width: 2),
+              ),
+              child: const Icon(Icons.search_off_rounded, size: 30),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Não achamos lugares para esse pedido',
+            style: AppTheme.display(30),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _noResultsMessage,
+            style: const TextStyle(fontSize: 16, height: 1.5),
+          ),
+          if (fixes.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            const PrintLabel('Tente assim'),
+            const SizedBox(height: 10),
+            for (final fix in fixes) ...[
+              _QuickFixButton(
+                title: fix.title,
+                subtitle: fix.subtitle,
+                onTap: _submitting ? null : fix.apply,
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+          const SizedBox(height: 18),
+          Center(
+            child: TextButton(
+              onPressed: () =>
+                  setState(() => _mode = _HomeScreenStateMode.confirm),
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.ink,
+                minimumSize: const Size(88, 48),
+              ),
+              child: const Text(
+                'Editar o pedido',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  decoration: TextDecoration.underline,
+                  decorationColor: AppTheme.accent,
+                  decorationThickness: 2,
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -1659,21 +1910,362 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+/// O pedido do usuário, com atalho para editar o texto.
+class _RequestQuote extends StatelessWidget {
+  const _RequestQuote({
+    required this.text,
+    required this.fromVoice,
+    required this.onEdit,
+  });
+
+  final String text;
+  final bool fromVoice;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.primary, width: 2),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              fromVoice ? Icons.mic_none_rounded : Icons.edit_note_rounded,
+              size: 22,
+              color: AppTheme.accent,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '“$text”',
+                  style: const TextStyle(fontSize: 16, height: 1.4),
+                ),
+                TextButton(
+                  onPressed: onEdit,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.ink,
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 40),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text(
+                    'Editar texto',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      decoration: TextDecoration.underline,
+                      decorationColor: AppTheme.accent,
+                      decorationThickness: 2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Linha tocável da confirmação (saída, data).
+class _ConfirmRow extends StatelessWidget {
+  const _ConfirmRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.highlighted = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '$label: $value. Toque para mudar.',
+      excludeSemantics: true,
+      child: Material(
+        color: highlighted ? AppTheme.sky : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: AppTheme.primary, width: 2),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppTheme.pink,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(icon, size: 19, color: AppTheme.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppTheme.mutedInk,
+                          ),
+                        ),
+                        Text(
+                          value,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Chip da confirmação. Em destaque (azul) quando o valor veio do pedido.
+class _ConfirmChip extends StatelessWidget {
+  const _ConfirmChip({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.highlighted = false,
+    this.selected = false,
+    this.dashed = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final bool highlighted;
+  final bool selected;
+  final bool dashed;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = dashed ? AppTheme.mutedInk : AppTheme.primary;
+    return Semantics(
+      button: true,
+      selected: highlighted || selected,
+      child: Material(
+        color: highlighted
+            ? AppTheme.sky
+            : dashed
+                ? Colors.transparent
+                : Colors.white,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: color,
+            width: dashed ? 1.5 : 2,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 17, color: color),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: highlighted || selected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: color,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum _StepState { done, active, pending }
+
+class _GeneratingStep extends StatelessWidget {
+  const _GeneratingStep({required this.label, required this.state});
+
+  final String label;
+  final _StepState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget marker = switch (state) {
+      _StepState.done => Container(
+          width: 28,
+          height: 28,
+          decoration: const BoxDecoration(
+            color: AppTheme.primary,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.check_rounded, size: 18, color: Colors.white),
+        ),
+      _StepState.active => const SizedBox(
+          width: 28,
+          height: 28,
+          child: CircularProgressIndicator(
+            strokeWidth: 3,
+            color: AppTheme.accent,
+            backgroundColor: AppTheme.pink,
+          ),
+        ),
+      _StepState.pending => Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppTheme.primary.withValues(alpha: .25),
+              width: 2,
+            ),
+          ),
+        ),
+    };
+    return Row(
+      children: [
+        marker,
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+            state == _StepState.active ? '$label…' : label,
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: state == _StepState.active
+                  ? FontWeight.w700
+                  : FontWeight.w400,
+              color: state == _StepState.pending
+                  ? AppTheme.mutedInk
+                  : AppTheme.ink,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickFixButton extends StatelessWidget {
+  const _QuickFixButton({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TactileSurface(
+      enabled: onTap != null,
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: AppTheme.primary, width: 2),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppTheme.mutedInk,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SelectableTile extends StatelessWidget {
   const _SelectableTile({
-    super.key,
     required this.title,
     required this.subtitle,
     required this.selected,
     required this.onTap,
-    this.trailing,
   });
 
   final String title;
   final String subtitle;
   final bool selected;
   final VoidCallback onTap;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -1728,9 +2320,7 @@ class _SelectableTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (trailing != null)
-                  trailing!
-                else if (selected)
+                if (selected)
                   const Icon(
                     Icons.check_circle_rounded,
                     color: AppTheme.primary,

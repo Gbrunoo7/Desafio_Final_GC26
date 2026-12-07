@@ -4,13 +4,17 @@ import 'package:itinerarios_personalizados/models/itinerary.dart';
 import 'package:itinerarios_personalizados/theme/app_theme.dart';
 import 'package:itinerarios_personalizados/widgets/summary_banner.dart';
 
-ItineraryResponse fixture({int unknown = 0, List<String> notes = const []}) =>
+ItineraryResponse fixture({
+  int unknown = 0,
+  double cost = 0,
+  List<String> notes = const [],
+}) =>
     ItineraryResponse(
       itineraryId: 'summary-test',
       selectionMethod: 'regras',
       weather: const WeatherInfo(available: false),
       stops: const [],
-      estimatedCost: 0,
+      estimatedCost: cost,
       costUnknownStops: unknown,
       visitMinutes: 90,
       travelMinutes: 30,
@@ -32,7 +36,8 @@ void main() {
     );
     expect(find.text('A confirmar'), findsOneWidget);
     expect(find.text('Gratuito'), findsNothing);
-    expect(find.text('Há preços a confirmar.'), findsOneWidget);
+    // Uma linha só para o custo (antes repetia "Há preços a confirmar.").
+    expect(find.text('Há preços a confirmar.'), findsNothing);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -41,6 +46,14 @@ void main() {
       ),
     );
     expect(find.text('Gratuito'), findsOneWidget);
+  });
+
+  test('Custo conhecido e preços a confirmar cabem numa linha', () {
+    final partial = fixture(cost: 30, unknown: 1);
+    expect(SummaryBanner.costLabel(partial), 'R\$ 30,00 + 1 a confirmar');
+    expect(SummaryBanner.costLabel(fixture(unknown: 2)), 'A confirmar');
+    expect(SummaryBanner.costLabel(fixture()), 'Gratuito');
+    expect(SummaryBanner.durationLabel(170), '2 h 50 min');
   });
 
   testWidgets('Resumo permite texto ampliado em tela estreita', (tester) async {

@@ -9,7 +9,12 @@ class AppTheme {
   static const Color background = Color(0xFFF8F6F2);
   static const Color cardBorder = Color(0xFF202020);
   static const Color ink = Color(0xFF202020);
-  static const Color mutedInk = Color(0xFF202020);
+  /// Texto secundário: cinza com contraste 6:1 sobre o fundo (antes era igual a [ink] e a
+  /// tela não tinha hierarquia).
+  static const Color mutedInk = Color(0xFF5C5C5C);
+
+  /// Versão escura de [accent] para texto pequeno (o rosa puro não passa no contraste 4,5:1).
+  static const Color accentText = Color(0xFFC2183A);
 
   static const Color pink = Color(0xFFD6C5E9);
   static const Color sky = Color(0xFF50C4C2);
