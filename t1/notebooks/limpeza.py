@@ -14,7 +14,7 @@ DURACAO_POR_CATEGORIA = {
     "parque": 90, "praca": 45, "museu": 120, "galeria": 60,
     "centro cultural": 90, "teatro": 150, "cinema": 150,
     "biblioteca": 60, "restaurante": 75, "cafeteria": 45, "bar": 90,
-    "espaco cultural": 60,
+    "espaco cultural": 60, "feira": 60,
 }
 DURACAO_PADRAO_MIN = 60
 # Regra padrão do MVP: sem evidência na fonte, o ambiente vem da categoria. O registro
@@ -26,8 +26,8 @@ AMBIENTE_POR_CATEGORIA = {
     "restaurante": "fechado", "cafeteria": "fechado", "bar": "fechado",
 }
 AMBIENTE_PADRAO = "misto"
-# Parques e praças públicos não cobram entrada; marcado com "custo_inferido=espaco_publico".
-CATEGORIAS_GRATUITAS = {"parque", "praca"}
+# Parques, praças e feiras públicos não cobram entrada; marcado com "custo_inferido=espaco_publico".
+CATEGORIAS_GRATUITAS = {"parque", "praca", "feira"}
 # Recorte de Porto Alegre usado pelo T2 (sul, oeste, norte, leste), com folga de ~2 km.
 PORTO_ALEGRE_BBOX = (-30.2576, -51.3000, -29.9050, -51.0100)
 BBOX_FOLGA = 0.02
@@ -225,6 +225,8 @@ def canonical_category(raw_category: Any) -> str:
     text = clean_text(raw_category) or "nao_classificado"
     normalized = norm(text).replace("_", " ")
     mappings = (
+        # Antes de "park": "marketplace" não contém, mas "mercados de arte" vem do Mapa da Cultura.
+        ("marketplace", "feira"), ("mercados de arte e artesanato", "feira"), ("feira", "feira"),
         ("museum", "museu"), ("museu", "museu"),
         ("gallery", "galeria"), ("galeria", "galeria"),
         ("cultural center", "centro cultural"), ("centro cultural", "centro cultural"),

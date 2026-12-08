@@ -81,6 +81,7 @@ estabelecimentos mapeados como nós, áreas e relações:
 - `amenity=cinema`
 - `amenity=arts_centre`
 - `amenity=bbq`
+- `amenity=marketplace` (feiras e mercados, categoria `feira`)
 
 Também consulta parques, jardins, playgrounds, áreas de piquenique e reservas naturais. Os elementos brutos e a query utilizada são preservados nos metadados.
 

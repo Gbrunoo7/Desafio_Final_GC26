@@ -38,6 +38,7 @@ AMENITY_VALUES = (
     "cinema",
     "arts_centre",
     "bbq",
+    "marketplace",  # feiras e mercados (ex.: Brique da Redenção)
 )
 LEISURE_VALUES = ("park", "garden", "playground", "picnic_site", "nature_reserve")
 ALLOWED_OSM_TAGS = {("amenity", value) for value in AMENITY_VALUES} | {

@@ -18,7 +18,7 @@ from app.config import REPO_ROOT, settings
 from app.schemas import ItineraryRequest, Location, Place
 from app.services.itinerary import calculate_totals, distance_between, matches_preferences
 
-PROMPT_PATH = REPO_ROOT / "prompts" / "itinerario_v3.md"
+PROMPT_PATH = REPO_ROOT / "prompts" / "itinerario_v4.md"
 MAX_AI_CANDIDATES = 30
 # Com os dados reais, os 30 mais próximos do centro eram só praças, cafés e restaurantes:
 # um pedido de teatro chegava à IA sem nenhum teatro. A lista garante variedade.
