@@ -18,7 +18,7 @@ from app.config import REPO_ROOT, settings
 from app.schemas import ItineraryRequest, Location, Place
 from app.services.itinerary import calculate_totals, distance_between, matches_preferences
 
-PROMPT_PATH = REPO_ROOT / "prompts" / "itinerario_v2.md"
+PROMPT_PATH = REPO_ROOT / "prompts" / "itinerario_v3.md"
 MAX_AI_CANDIDATES = 30
 # Com os dados reais, os 30 mais próximos do centro eram só praças, cafés e restaurantes:
 # um pedido de teatro chegava à IA sem nenhum teatro. A lista garante variedade.
@@ -118,14 +118,15 @@ def shortlist(
 ) -> list[Place]:
     """Limita o prompt a MAX_AI_CANDIDATES lugares próximos, com variedade.
 
-    1. Os mais próximos que combinam com as preferências (até MAX_AI_PREFERRED).
+    1. Os mais próximos que combinam com as preferências (até MAX_AI_PREFERRED), alternando
+       entre elas: em "museu e café", cafés perto do Centro não podem ocupar todas as vagas e
+       deixar os museus de fora do prompt.
     2. Os mais próximos, com no máximo MAX_AI_PER_CATEGORY por categoria.
     3. Se ainda sobrar espaço (poucas categorias), os mais próximos restantes.
     """
     ordered = sorted(candidates, key=lambda place: distance_between(origin, place))
     chosen: dict[str, Place] = {}
-    preferred = [place for place in ordered if matches_preferences(place, preferences or [])]
-    for place in preferred[:MAX_AI_PREFERRED]:
+    for place in balanced_preferred(ordered, preferences or [], MAX_AI_PREFERRED):
         chosen[place.id_origem] = place
     per_category = Counter(place.categoria for place in chosen.values())
     for place in ordered:
@@ -139,6 +140,23 @@ def shortlist(
             break
         chosen.setdefault(place.id_origem, place)
     return sorted(chosen.values(), key=lambda place: distance_between(origin, place))
+
+
+def balanced_preferred(ordered: list[Place], preferences: list[str], limit: int) -> list[Place]:
+    """Até `limit` lugares que combinam com as preferências, um de cada preferência por vez."""
+    queues = [
+        [place for place in ordered if matches_preferences(place, [preference])]
+        for preference in preferences
+    ]
+    picked: dict[str, Place] = {}
+    while len(picked) < limit and any(queues):
+        for queue in queues:
+            while queue and queue[0].id_origem in picked:
+                queue.pop(0)
+            if queue and len(picked) < limit:
+                place = queue.pop(0)
+                picked[place.id_origem] = place
+    return list(picked.values())
 
 
 def candidate_summary(place: Place, origin: Location) -> dict:
@@ -163,6 +181,7 @@ def build_prompt(
     weather: dict,
     candidates: list[Place],
     liked: list[Place],
+    preferences: list[str] | None = None,
 ) -> str:
     min_stops = max(1, min(MIN_AI_STOPS, request.max_stops, len(candidates)))
     values = {
@@ -171,7 +190,9 @@ def build_prompt(
         "{date}": request.date.isoformat(),
         "{budget}": f"{request.budget:.2f}",
         "{text}": request.text or "(não informado)",
-        "{preferences}": ", ".join(request.preferences) or "(não informadas)",
+        # O app manda preferences vazio; as categorias lidas do texto ("museu", "cafeteria")
+        # entram aqui para a IA saber que cada uma deve aparecer no roteiro.
+        "{preferences}": ", ".join(preferences or request.preferences) or "(não informadas)",
         "{liked}": ", ".join(f"{p.nome} ({p.categoria})" for p in liked) or "(nenhum)",
         "{weather}": json.dumps(weather, ensure_ascii=False),
         "{candidates}": json.dumps(
@@ -238,8 +259,9 @@ async def select_with_ai(
     liked: list[Place],
     preferences: list[str] | None = None,
 ) -> list[dict]:
-    allowed = shortlist(candidates, request.location, preferences or request.preferences)
-    prompt = build_prompt(request, weather, allowed, liked)
+    preferences = preferences or request.preferences
+    allowed = shortlist(candidates, request.location, preferences)
+    prompt = build_prompt(request, weather, allowed, liked, preferences)
     try:
         text = await llm.complete(prompt)
     except Exception as error:  # qualquer falha do provedor vira fallback controlado

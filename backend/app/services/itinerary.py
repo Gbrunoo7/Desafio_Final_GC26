@@ -38,6 +38,8 @@ ROUTE_DETOUR_FACTOR = 1.3
 # Pesos da montagem por regras, em km equivalentes de deslocamento.
 REPEATED_CATEGORY_PENALTY_KM = 3.0
 PREFERENCE_BONUS_KM = 2.0
+# Na troca, mesma categoria ou categoria pedida só contam até esta distância da trocada.
+SAME_CATEGORY_MAX_KM = 5.0
 
 # Palavras comuns no pedido do usuário que apontam para uma categoria.
 SYNONYMS = {
@@ -467,10 +469,15 @@ def replace_stop(
     candidates: list[Place] | None = None,
     *,
     bad_weather: bool = False,
+    preferences: list[str] | None = None,
 ) -> Place:
     """Escolhe uma substituta elegível sem alterar o resto do roteiro.
 
-    Prioriza quem combina com as preferências e, depois, a mais próxima da parada trocada.
+    "Trocar" pede outra opção do mesmo tipo: um café vira outro café, não um restaurante.
+    Ordem: mesma categoria da parada trocada, depois o que o pedido pede (`preferences`, ou as
+    categorias lidas do texto), as duas só até SAME_CATEGORY_MAX_KM da trocada (um museu a 13 km
+    não serve para um passeio a pé); depois evita repetir a categoria de outra parada e, por
+    fim, fica com a mais perto da parada trocada.
     """
     original = request.original_request
     replaced_stop = request.current_stops[request.stop_index]
@@ -480,10 +487,13 @@ def replace_stop(
     other_cost, _ = calculate_totals([p for stop in others for p in (stop.place, *stop.same_venue)])
     every_current = [p for stop in request.current_stops for p in (stop.place, *stop.same_venue)]
     excluded_ids = {place.id_origem for place in every_current}
+    pool = request.candidates if candidates is None else candidates
+    if preferences is None:
+        preferences = original.preferences or infer_preferences(original.text, pool)
 
     eligible = [
         candidate
-        for candidate in (request.candidates if candidates is None else candidates)
+        for candidate in pool
         if is_eligible(
             candidate,
             original,
@@ -496,13 +506,20 @@ def replace_stop(
     if not eligible:
         raise LookupError("não há uma parada elegível para substituição")
 
-    return min(
-        eligible,
-        key=lambda place: (
-            not matches_preferences(place, original.preferences),
-            distance_between(replaced_stop.place, place),
-        ),
-    )
+    replaced = replaced_stop.place
+    other_categories = {stop.place.categoria for stop in others}
+
+    def rank(place: Place) -> tuple:
+        distance = distance_between(replaced, place)
+        nearby = distance <= SAME_CATEGORY_MAX_KM
+        return (
+            not (nearby and place.categoria == replaced.categoria),
+            not (nearby and matches_preferences(place, preferences)),
+            place.categoria in other_categories,
+            distance,
+        )
+
+    return min(eligible, key=rank)
 
 
 # ---------------------------------------------------------------- cálculos

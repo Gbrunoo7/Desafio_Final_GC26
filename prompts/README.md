@@ -15,7 +15,8 @@ Este diretório guarda apenas os templates de prompt versionados que definem o c
 | Arquivo | Em uso | Mudança |
 |---|---|---|
 | `itinerario_v1.md` | não | Versão inicial (máximo de paradas). |
-| `itinerario_v2.md` | **sim** | Pede de 3 até o máximo de paradas; a v1 costumava parar em 2. |
+| `itinerario_v2.md` | não | Pede de 3 até o máximo de paradas; a v1 costumava parar em 2. |
+| `itinerario_v3.md` | **sim** | Exige uma parada de cada categoria pedida, na categoria exata ("museu" não vira espaço cultural). |
 
 Nova versão = novo arquivo; aponte `PROMPT_PATH` em `backend/app/services/ai.py` para ele.
 
