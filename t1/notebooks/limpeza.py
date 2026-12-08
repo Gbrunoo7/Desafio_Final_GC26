@@ -203,6 +203,16 @@ def category_duration(category: str) -> tuple[int, str]:
             return minutes, token
     return DURACAO_PADRAO_MIN, "padrao"
 
+# E-mail e telefone de estabelecimentos: públicos no OSM, mas nenhum consumidor usa e o
+# repositório é público. Ficam fora da base limpa.
+CONTACT_TAG_KEYS = {"email", "phone", "mobile", "fax"}
+
+
+def is_contact_tag(key: str) -> bool:
+    base = key.split(":", 1)[1] if key.startswith("contact:") else key
+    return base in CONTACT_TAG_KEYS or base == "whatsapp"
+
+
 def canonical_category(raw_category: Any) -> str:
     if isinstance(raw_category, dict):
         values = []
@@ -338,7 +348,9 @@ def normalize_one(raw: dict, source: str) -> dict | None:
         extras.extend(
             f"{key}={clean_text(value)}"
             for key, value in sorted(tags.items())
-            if key not in represented_tags and value not in (None, "")
+            if key not in represented_tags
+            and not is_contact_tag(key)
+            and value not in (None, "")
         )
     if source == "mapa":
         terms = raw.get("terms")

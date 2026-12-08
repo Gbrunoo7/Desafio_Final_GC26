@@ -410,3 +410,12 @@ def test_missing_address_is_flagged_instead_of_rejected():
     assert row["endereco"] == "Endereço não informado"
     assert "endereco=nao_informado_na_fonte" in row["tags_extras"]
     assert not validate({**row, "atualizado_em": "2026-12-01T10:00:00+00:00"})
+
+
+def test_contatos_do_osm_ficam_fora_da_base():
+    from t1.notebooks.limpeza import is_contact_tag
+
+    for key in ("email", "contact:email", "phone", "contact:phone", "contact:whatsapp", "fax"):
+        assert is_contact_tag(key)
+    for key in ("cuisine", "outdoor_seating", "contact:instagram", "internet_access"):
+        assert not is_contact_tag(key)

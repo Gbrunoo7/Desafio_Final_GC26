@@ -1,1 +1,656 @@
-[]
+[
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "17234",
+    "tipo": "local_fixo",
+    "nome": "espaco XX",
+    "categoria": "espaco cultural",
+    "endereco": "111, Porto Alegre, RS, 90420-111",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "misto",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "nao_informada",
+      "tem_rampa": "nao_informado",
+      "outros_itens": []
+    },
+    "valor_estimado": null,
+    "descricao": "testeeeee aksdjaskjaskd asdjkasjdkasjkjas asdaksdkaskdjaksd kajsdkajsdkajsd aksjdkajsdkj askdjkasjdkaj akdjakdjkajsd aksjdkajdkajd askdjkadja",
+    "link_origem": null,
+    "tags_extras": [
+      "area=Antropologia",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=90420-111",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=espaco cultural"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "19583",
+    "tipo": "local_fixo",
+    "nome": "Artéria Filmes",
+    "categoria": "teatro",
+    "endereco": "Porto Alegre, RS, 90050-170",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "fechado",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 150,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "nao_informada",
+      "tem_rampa": "nao_informado",
+      "outros_itens": []
+    },
+    "valor_estimado": null,
+    "descricao": "A Artéria Filmes é uma produtora de conteúdo audiovisual que opera em Porto Alegre desde 2004. A produtora dedica-se à realização de documentários e filmes de ficção para cinema, televisão e internet que tenham abordagem original, além de mérito temático e estilístico. Também realiza projetos especiais e conteúdos criados para veiculação em TV e internet.",
+    "link_origem": null,
+    "tags_extras": [
+      "area=Cinema",
+      "area=Audiovisual e Mídias Interativas",
+      "area=História",
+      "area=Teatro",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=90050-170",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=teatro"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "20241",
+    "tipo": "local_fixo",
+    "nome": "Caminhos da Ditadura em Porto Alegre",
+    "categoria": "espaco cultural",
+    "endereco": "Porto Alegre, RS",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "misto",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "nao_informada",
+      "tem_rampa": "nao_informado",
+      "outros_itens": []
+    },
+    "valor_estimado": null,
+    "descricao": "O mapa digital Caminhos da Ditadura em Porto Alegre surgiu em 2016, atualmente são mais de 200 locais mapeados. O mapa se divide em quatro categorias: locais de repressão, memória da repressão, locais de resistência e da memória da resistência.",
+    "link_origem": null,
+    "tags_extras": [
+      "area=História",
+      "area=Patrimônio Cultural Material",
+      "area=Cultura e Educação",
+      "area=Arquitetura e Urbanismo",
+      "area=Cultura Digital",
+      "area=Mídias Sociais",
+      "area=Novas Mídias",
+      "area=Pesquisa",
+      "area=Cultura e Turismo",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=espaco cultural"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "27185",
+    "tipo": "local_fixo",
+    "nome": "Splash Atelier",
+    "categoria": "teatro",
+    "endereco": "Travessa Venezianos, 30 , Cidade Baixa, 90050-370, Porto Alegre, RS",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "fechado",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 150,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "nao_informada",
+      "tem_rampa": "nao_informado",
+      "outros_itens": []
+    },
+    "valor_estimado": null,
+    "descricao": "Atelier de cerâmica, ministrando oficinas e loja aberta ao público.",
+    "link_origem": null,
+    "tags_extras": [
+      "area=Artes Visuais",
+      "area=Artes Circenses",
+      "area=Audiovisual e Mídias Interativas",
+      "area=Cultura Estrangeira (imigrantes)",
+      "area=Arte de Rua",
+      "area=Livro",
+      "area=Música",
+      "area=Teatro",
+      "en_bairro=Cidade Baixa",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=90050-370",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=teatro"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "27847",
+    "tipo": "local_fixo",
+    "nome": "CPPA - CLUBE DO PANDEIRO DE PORTO ALEGRE",
+    "categoria": "espaco cultural",
+    "endereco": "Rua dos Andradas, 736 , Centro Histórico, 90020-004, Porto Alegre, RS",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "misto",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": [
+        "Banheiros adaptados",
+        "Elevador",
+        "Bebedouro adaptado",
+        "Circuito de visitação adaptado",
+        "Elevador adaptado",
+        "Vaga de estacionamento exclusiva para idosos",
+        "Telefone público adaptado",
+        "Rampa de acesso",
+        "Sinalização tátil",
+        "Cadeira de rodas para uso do visitante",
+        "Corrimão nas escadas e rampas",
+        "Sanitário adaptado",
+        "Vaga de estacionamento exclusiva para deficientes"
+      ]
+    },
+    "valor_estimado": null,
+    "descricao": "CPPA - Clube do Pandeiro de Porto Alegre - PONTO DE CULTURA - 15 anos.",
+    "link_origem": null,
+    "tags_extras": [
+      "Banheiros adaptados",
+      "Elevador",
+      "Bebedouro adaptado",
+      "Circuito de visitação adaptado",
+      "Elevador adaptado",
+      "Vaga de estacionamento exclusiva para idosos",
+      "Telefone público adaptado",
+      "Rampa de acesso",
+      "Sinalização tátil",
+      "Cadeira de rodas para uso do visitante",
+      "Corrimão nas escadas e rampas",
+      "Sanitário adaptado",
+      "Vaga de estacionamento exclusiva para deficientes",
+      "area=Culturas Populares",
+      "en_bairro=Centro Histórico",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=90020-004",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=espaco cultural"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "28175",
+    "tipo": "local_fixo",
+    "nome": "DNZL Produções",
+    "categoria": "espaco cultural",
+    "endereco": "Avenida Bernardino Silveira de Amorim, 2150 , Santa Rosa de Lima, 91160-000, Porto Alegre, RS",
+    "latitude": -30.221101852485987,
+    "longitude": -50.361328125,
+    "ativo": true,
+    "ambiente": "misto",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "nao_informada",
+      "tem_rampa": "nao_informado",
+      "outros_itens": []
+    },
+    "valor_estimado": null,
+    "descricao": "Prestação de serviços, produção, organização e promoção de espetáculos artísticos e eventos culturais, atividades de organização, produção e promoção de eventos, atuando nas artes cênicas, audiovisual e na música desde 2010.",
+    "link_origem": null,
+    "tags_extras": [
+      "tag=#agentecultural",
+      "tag=#mulheresnegrasnocinema",
+      "area=Audiovisual e Mídias Interativas",
+      "en_bairro=Santa Rosa de Lima",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=91160-000",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=espaco cultural"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "29060",
+    "tipo": "local_fixo",
+    "nome": "PRIMEIRA PRAÇA CUTURAL AÉROMOVEL",
+    "categoria": "cinema",
+    "endereco": "Washington Luiz , 1039 , Centro histórico , 90023-000, Porto Alegre, RS",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "fechado",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 150,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "texto_livre",
+      "texto_original": "13 às 21 hs",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "nao_informado",
+      "outros_itens": [
+        "Corrimão nas escadas, piso tátil na calçada indicando a entrada"
+      ]
+    },
+    "valor_estimado": null,
+    "descricao": "INICIO A TARDE COM EXPOSIÇÃO DE ARTES , FEIRAS DE PRODUTOS DA ECONOMIA SOLDÁRIA E CRIATIVA , RODA DE CONVERSA SOBRE EDUCAÇÃO AMBIENTAL E SEPARAÇÃO DO LIXO DOMÉSTICO, ECOPONTO DE DESCARTE CORRETO DE ÓLEO DE FRITURA E ELETÔNICOS, APRESENTAÇÃO SHOW E CINEMA ENCERRAMNETO 21:30 LIMPEZA E DESOCUPAÇÃO ATE 22:00 HS",
+    "link_origem": null,
+    "tags_extras": [
+      "Corrimão nas escadas, piso tátil na calçada indicando a entrada",
+      "area=Cinema",
+      "en_bairro=Centro histórico",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=90023-000",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=cinema"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "30334",
+    "tipo": "local_fixo",
+    "nome": "Associação Satélite Prontidão",
+    "categoria": "espaco cultural",
+    "endereco": "Rua Alberto Rangel, 528 , Rubem Berta, 91180-840, Porto Alegre, RS",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "misto",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "nao_informado",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "nao_informada",
+      "tem_rampa": "nao_informado",
+      "outros_itens": []
+    },
+    "valor_estimado": null,
+    "descricao": "Clube Social Negro",
+    "link_origem": null,
+    "tags_extras": [
+      "area=Produção Cultural",
+      "area=Economia Criativa e da Cultura",
+      "en_bairro=Rubem Berta",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=91180-840",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=espaco cultural"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "30376",
+    "tipo": "local_fixo",
+    "nome": "Mbya Reko Nhembo Guata",
+    "categoria": "espaco cultural",
+    "endereco": "Beco dos Mendonças, 357 , Lomba do Pinheiro, 91787-753, Porto Alegre, RS",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "misto",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "texto_livre",
+      "texto_original": "Diariamente",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "nao_informada",
+      "tem_rampa": "nao_informado",
+      "outros_itens": [
+        "acessibilidade_fonte=nao"
+      ]
+    },
+    "valor_estimado": null,
+    "descricao": "Ponto de Cultura em organização de sua formalização",
+    "link_origem": null,
+    "tags_extras": [
+      "acessibilidade_fonte=nao",
+      "area=Audiovisual e Mídias Interativas",
+      "en_bairro=Lomba do Pinheiro",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=91787-753",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=espaco cultural"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "30484",
+    "tipo": "local_fixo",
+    "nome": "Coletivo Cultural Memórias Negras",
+    "categoria": "espaco cultural",
+    "endereco": "Rua São Benedito, 940, 103, Jardim do Salso, 91410-410, Porto Alegre, RS",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "misto",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "texto_livre",
+      "texto_original": "Bimestral - Encontro de 3h de durçaõ",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "nao_informada",
+      "tem_rampa": "nao_informado",
+      "outros_itens": []
+    },
+    "valor_estimado": null,
+    "descricao": "Grupo de Leitura Guardiãs da Ancestralidade, traz a cultura como um importante pilar para a educação e fortalecer o trabalho de escritoras e pesquisadoras negras que atuam como sujeitos artísticos e políticos, em busca das dimensões relacionadas à metodologia afrodescendente, com base nos pensamentos de intelectuais e escritoras negras atuantes no meio acadêmico e autoras da Literatura Brasileira Contemporânea. por meio da abordagem de questões e expressões do contemporâneo através de pequenos mergulhos teóricos.",
+    "link_origem": null,
+    "tags_extras": [
+      "area=Cultura Negra",
+      "en_bairro=Jardim do Salso",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=91410-410",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=espaco cultural"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "31519",
+    "tipo": "local_fixo",
+    "nome": "Ponto de Memória Quilombo Lemos",
+    "categoria": "espaco cultural",
+    "endereco": "Avenida Padre Cacique, 1250 , Praia de Belas, 90810-240, Porto Alegre, RS",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "misto",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "texto_livre",
+      "texto_original": "9:00 as 17:00",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": [
+        "Vaga de estacionamento exclusiva para idosos",
+        "Vaga de estacionamento exclusiva para deficientes",
+        "Corrimão nas escadas e rampas"
+      ]
+    },
+    "valor_estimado": null,
+    "descricao": "Ponto de Memória Quilombo Lemos",
+    "link_origem": null,
+    "tags_extras": [
+      "Vaga de estacionamento exclusiva para idosos",
+      "Vaga de estacionamento exclusiva para deficientes",
+      "Corrimão nas escadas e rampas",
+      "area=Patrimônio Cultural",
+      "en_bairro=Praia de Belas",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=90810-240",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=espaco cultural"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "34471",
+    "tipo": "local_fixo",
+    "nome": "Espaço Força e Luz",
+    "categoria": "museu",
+    "endereco": "Rua dos Andradas, 1223 , Centro Histórico, 90020-009, Porto Alegre, RS",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "fechado",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 120,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "texto_livre",
+      "texto_original": "Segunda a sexta-feira 10h às 19h Sábado: 11h às 18h",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": [
+        "Elevador",
+        "Elevador adaptado",
+        "Corrimão nas escadas e rampas"
+      ]
+    },
+    "valor_estimado": null,
+    "descricao": "O Espaço Força e Luz abriga o Museu da Eletricidade do Rio Grande do Sul e o Memorial Erico Verissimo, além de exposições de arte contemporânea e ações culturais que democratizem a participação da classe artística e comunidade em geral.",
+    "link_origem": null,
+    "tags_extras": [
+      "Elevador",
+      "Elevador adaptado",
+      "Corrimão nas escadas e rampas",
+      "area=Museu (Patrimônio Material)",
+      "en_bairro=Centro Histórico",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=90020-009",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=museu"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "40111",
+    "tipo": "local_fixo",
+    "nome": "Marco Alexandre Fronckowiak",
+    "categoria": "espaco cultural",
+    "endereco": "rua Garibaldi, 1336 , Bom Fim, 90035-052, Porto Alegre, RS",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "misto",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 60,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "texto_livre",
+      "texto_original": "14:00 às 22:00 H",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "nao_informada",
+      "tem_rampa": "nao_informado",
+      "outros_itens": [
+        "acessibilidade_fonte=nao"
+      ]
+    },
+    "valor_estimado": null,
+    "descricao": "atelier de cerâmica e artesanato",
+    "link_origem": null,
+    "tags_extras": [
+      "acessibilidade_fonte=nao",
+      "area=Artes Visuais",
+      "en_bairro=Bom Fim",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=90035-052",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=espaco cultural"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  },
+  {
+    "fonte": "mapa_cultura",
+    "id_origem": "117898",
+    "tipo": "local_fixo",
+    "nome": "Associação Famílias em Solidariedade",
+    "categoria": "teatro",
+    "endereco": "Rua Gilda Correa Vieira, 337 - Instituição Laranja - Bom Jesus - Porto Alegre - RS - CEP: 91420701",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "ativo": true,
+    "ambiente": "fechado",
+    "custo_tipo": "nao_informado",
+    "duracao_media_min": 150,
+    "agenda_evento": null,
+    "horario_funcionamento": {
+      "status": "texto_livre",
+      "texto_original": "Segundas a Sextas-feiras das 8h às 12h e das 13h às 17h",
+      "dias": null
+    },
+    "acessibilidade": {
+      "selo": "confirmada",
+      "tem_rampa": "sim",
+      "outros_itens": [
+        "Banheiros adaptados",
+        "Bebedouro adaptado",
+        "Circuito de visitação adaptado",
+        "Corrimão nas escadas e rampas"
+      ]
+    },
+    "valor_estimado": null,
+    "descricao": "A AFASO é um espaço de formação, criação e difusão cultural localizado no bairro Bom Jesus, em Porto Alegre/RS. Há mais de 30 anos, promove atividades gratuitas de música, percussão, dança, teatro e artesanato, valorizando as culturas populares e afro-brasileiras. Realiza oficinas, apresentações e eventos comunitários, promovendo a inclusão, o protagonismo e o acesso à cultura.",
+    "link_origem": null,
+    "tags_extras": [
+      "Banheiros adaptados",
+      "Bebedouro adaptado",
+      "Circuito de visitação adaptado",
+      "Corrimão nas escadas e rampas",
+      "area=Acessibilidade Cultural",
+      "area=Artesanato",
+      "area=Teatro Infantil",
+      "area=Teatro",
+      "area=Produção Cultural",
+      "area=Música",
+      "area=Música Popular",
+      "area=Leitura",
+      "area=Culturas Tradicionais e Populares",
+      "area=Culturas Afrobrasileiras",
+      "area=Espaços e Equipamentos Culturais",
+      "area=Mídias Sociais",
+      "en_bairro=Bom Jesus",
+      "en_municipio=Porto Alegre",
+      "en_estado=RS",
+      "en_cep=91420701",
+      "ambiente_inferido=categoria",
+      "duracao_media_referencia=teatro"
+    ],
+    "atualizado_em": "2026-12-08T00:02:13.265332+00:00",
+    "_erros_validacao": [
+      "coordenadas fora da cidade coletada"
+    ]
+  }
+]
