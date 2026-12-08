@@ -34,7 +34,7 @@ void main() {
   });
 
   testWidgets(
-    'Home exibe itinerários, menu do usuário com Meus roteiros e aviso X',
+    'Home exibe PorAI, menu do usuário com Meus roteiros e aviso X',
     (WidgetTester tester) async {
       final mockApi = MockItineraryApiService(simulatedDelay: Duration.zero);
 
@@ -48,7 +48,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('itinerários'), findsOneWidget);
+      expect(find.text('PorAI'), findsOneWidget);
       expect(find.text('Toque para falar'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Menu do usuário'));
@@ -71,7 +71,7 @@ void main() {
       await tester.tap(find.text('Prefiro digitar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('itinerários'), findsNothing);
+      expect(find.text('PorAI'), findsNothing);
       await tester.tap(find.byTooltip('Encerrar e voltar para a home'));
       await tester.pumpAndSettle();
 
@@ -79,7 +79,7 @@ void main() {
       await tester.tap(find.text('Voltar pra home'));
       await tester.pumpAndSettle();
 
-      expect(find.text('itinerários'), findsOneWidget);
+      expect(find.text('PorAI'), findsOneWidget);
       expect(find.text('Toque para falar'), findsOneWidget);
     },
   );
@@ -159,7 +159,7 @@ void main() {
     await tester.tap(find.byTooltip('Voltar ao menu principal'));
     await tester.pumpAndSettle();
 
-    expect(find.text('itinerários'), findsOneWidget);
+    expect(find.text('PorAI'), findsOneWidget);
     expect(find.textContaining('Meus roteiros (1)'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Me surpreenda'));
