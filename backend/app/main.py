@@ -29,7 +29,7 @@ from app.services.weather import fetch_forecast
 logger = logging.getLogger(__name__)
 
 DESCRIPTION = """
-Backend do MVP **Itinerários Personalizados**: gera roteiros de lazer de até 5 paradas em
+Backend do **PorAI** (MVP de itinerários personalizados): gera roteiros de lazer de até 5 paradas em
 Porto Alegre a partir do pedido do usuário, da localização, da acessibilidade e da previsão
 do tempo.
 
@@ -55,7 +55,7 @@ ERRORS = {
 }
 
 app = FastAPI(
-    title="Itinerários Personalizados — API",
+    title="PorAI — API",
     version="0.4.0",
     description=DESCRIPTION,
     openapi_tags=TAGS,

@@ -1,4 +1,4 @@
-# MVP — Itinerários Personalizados
+# MVP — PorAI (itinerários personalizados)
 
 **Integrantes:** Adrielly Santos de Araújo, Gabriel Bruno Oliveira, Nickolas Matheus, Gabriela Fagundes de Mattos e Wesley Stark Ferreira.
 
