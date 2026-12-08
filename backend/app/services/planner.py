@@ -13,7 +13,13 @@ from app.schemas import (
     ReplaceStopResponse,
     SelectionMethod,
 )
-from app.services.ai import AISelectionError, AIUnavailableError, LLMClient, select_with_ai
+from app.services.ai import (
+    MIN_AI_STOPS,
+    AISelectionError,
+    AIUnavailableError,
+    LLMClient,
+    select_with_ai,
+)
 from app.services.itinerary import (
     apply_text_constraints,
     build_stops,
@@ -48,7 +54,25 @@ async def get_weather(fetch_weather: WeatherFetcher, request: ItineraryRequest) 
     except WeatherUnavailableError:
         logger.warning("previsão indisponível; seguindo sem filtro de clima")
         return {"available": False}, False
-    return {**forecast, "available": True}, is_bad_weather(forecast)
+    bad_weather = is_bad_weather(forecast)
+    # `outdoor_filtered` diz ao app se o filtro de chuva foi aplicado: a regra inclui tempestade
+    # (códigos 95-99) mesmo abaixo de 50%, e o app não deve tentar refazer essa conta sozinho.
+    return {**forecast, "available": True, "outdoor_filtered": bad_weather}, bad_weather
+
+
+def complete_short_itinerary(groups, eligible, request: ItineraryRequest, preferences: list[str]):
+    """A IA às vezes lê "museu e café" ao pé da letra e para em 2 paradas, embora o prompt peça
+    pelo menos 3. Completa pelas regras (perto da última parada, outra categoria, dentro do
+    orçamento); se o usuário pediu menos paradas (`max_stops`), nada é acrescentado."""
+    target = min(MIN_AI_STOPS, request.max_stops)
+    if len(groups) >= target:
+        return []
+    return [
+        (main, rule_justification(main, preferences, request.accessible), extras)
+        for main, _, extras in plan_by_rules(
+            eligible, request, preferences, start=groups, target_stops=target
+        )
+    ]
 
 
 async def create_itinerary(
@@ -75,6 +99,7 @@ async def create_itinerary(
         try:
             chosen = await select_with_ai(llm, request, weather, eligible, liked, preferences)
             groups = group_same_venue([(item["place"], item["justification"]) for item in chosen])
+            groups += complete_short_itinerary(groups, eligible, request, preferences)
             method = SelectionMethod.ia
         except (AISelectionError, AIUnavailableError) as error:
             logger.warning("resposta da IA descartada (%s); usando regras", error)

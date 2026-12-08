@@ -611,8 +611,8 @@ class _ItineraryScreenState extends State<ItineraryScreen>
               children: [
                 if (_itinerary.weather.isRainy) ...[
                   _RainBanner(
-                    probability:
-                        _itinerary.weather.precipitationProbabilityMax ?? 0,
+                    probability: _itinerary.weather.precipitationProbabilityMax,
+                    storm: _itinerary.weather.isStorm,
                   ),
                   const SizedBox(height: 10),
                 ],
@@ -813,9 +813,10 @@ class _LongWalkAlertCard extends StatelessWidget {
 }
 
 class _RainBanner extends StatelessWidget {
-  const _RainBanner({required this.probability});
+  const _RainBanner({required this.probability, this.storm = false});
 
-  final int probability;
+  final int? probability;
+  final bool storm;
 
   @override
   Widget build(BuildContext context) {
@@ -839,7 +840,9 @@ class _RainBanner extends StatelessWidget {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: 'Previsão de chuva ($probability%). ',
+                      text:
+                          '${storm ? 'Previsão de tempestade' : 'Previsão de chuva'}'
+                          '${probability != null ? ' ($probability%)' : ''}. ',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const TextSpan(

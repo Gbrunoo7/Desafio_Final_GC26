@@ -98,8 +98,9 @@ class ItineraryRequest {
         Map<String, dynamic>.from(json['location'] as Map),
       ),
       date: json['date'].toString(),
-      preferences:
-          rawPrefs is List ? rawPrefs.map((e) => e.toString()).toList() : const [],
+      preferences: rawPrefs is List
+          ? rawPrefs.map((e) => e.toString()).toList()
+          : const [],
       budget: (json['budget'] as num?)?.toDouble() ?? 100.0,
       accessible: json['accessible'] as bool? ?? false,
       maxStops: (json['max_stops'] as num?)?.toInt() ?? 5,
@@ -121,6 +122,7 @@ class WeatherInfo {
     this.temperatureMax,
     this.temperatureMin,
     this.precipitationProbabilityMax,
+    this.outdoorFiltered,
   });
 
   final bool available;
@@ -129,6 +131,12 @@ class WeatherInfo {
   final double? temperatureMax;
   final double? temperatureMin;
   final int? precipitationProbabilityMax;
+
+  /// O backend tirou os lugares ao ar livre por chuva ou tempestade. Nulo em respostas antigas.
+  final bool? outdoorFiltered;
+
+  bool get isStorm =>
+      weatherCode != null && weatherCode! >= 95 && weatherCode! <= 99;
 
   String get summaryLabel {
     if (!available) return 'Previsão indisponível';
@@ -144,7 +152,9 @@ class WeatherInfo {
     return parts.isEmpty ? 'Clima disponível' : parts.join(' • ');
   }
 
-  bool get isRainy => (precipitationProbabilityMax ?? 0) >= 50;
+  /// Segue o backend quando ele informa; senão, a regra antiga (chuva a partir de 50%).
+  bool get isRainy =>
+      outdoorFiltered ?? (precipitationProbabilityMax ?? 0) >= 50;
 
   factory WeatherInfo.fromJson(Map<String, dynamic> json) {
     return WeatherInfo(
@@ -155,6 +165,7 @@ class WeatherInfo {
       temperatureMin: (json['temperature_min'] as num?)?.toDouble(),
       precipitationProbabilityMax:
           (json['precipitation_probability_max'] as num?)?.toInt(),
+      outdoorFiltered: json['outdoor_filtered'] as bool?,
     );
   }
 
@@ -165,6 +176,7 @@ class WeatherInfo {
         'temperature_max': temperatureMax,
         'temperature_min': temperatureMin,
         'precipitation_probability_max': precipitationProbabilityMax,
+        if (outdoorFiltered != null) 'outdoor_filtered': outdoorFiltered,
       };
 }
 
@@ -375,4 +387,3 @@ class ReplaceStopResponse {
     );
   }
 }
-
