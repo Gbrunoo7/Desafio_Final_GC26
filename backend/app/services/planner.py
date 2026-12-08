@@ -110,12 +110,16 @@ async def replace_itinerary_stop(
     candidates = request.candidates or await load_places()
     _, bad_weather = await get_weather(fetch_weather, original)
 
-    replacement = replace_stop(request, candidates, bad_weather=bad_weather)
+    # O app manda preferences vazio: as categorias citadas no texto guiam a troca.
+    preferences = original.preferences or infer_preferences(original.text, candidates)
+    replacement = replace_stop(
+        request, candidates, bad_weather=bad_weather, preferences=preferences
+    )
 
     groups = [(stop.place, stop.justification, stop.same_venue) for stop in request.current_stops]
     groups[request.stop_index] = (
         replacement,
-        rule_justification(replacement, original.preferences, original.accessible),
+        rule_justification(replacement, preferences, original.accessible),
         [],
     )
     stops = build_stops(groups, original.location, original.transport)

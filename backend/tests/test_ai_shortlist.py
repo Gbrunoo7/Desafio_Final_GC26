@@ -43,3 +43,11 @@ def test_result_is_ordered_by_distance():
     chosen = shortlist(downtown(), ORIGIN, ["museu"])
     latitudes = [place.latitude for place in chosen]
     assert latitudes == sorted(latitudes, reverse=True)
+
+
+def test_two_requested_categories_share_the_preferred_slots():
+    """"museu e café": 30 cafés colados no usuário não tiram os museus do prompt."""
+    places = [near(f"c{i}", "cafeteria", i) for i in range(30)]
+    places += [near(f"m{i}", "museu", 300 + i) for i in range(4)]
+    ids = {place.id_origem for place in shortlist(places, ORIGIN, ["museu", "cafeteria"])}
+    assert {"m0", "m1", "m2", "m3"} <= ids
