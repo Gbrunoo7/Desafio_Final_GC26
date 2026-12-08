@@ -232,6 +232,9 @@ class AppTheme {
     if (normalized.contains('biblioteca')) {
       return (Icons.menu_book_outlined, const Color(0xFF202020));
     }
+    if (normalized.contains('feira')) {
+      return (Icons.storefront_outlined, const Color(0xFF50C4C2));
+    }
     if (normalized.contains('evento')) {
       return (Icons.celebration_outlined, const Color(0xFFD6C5E9));
     }

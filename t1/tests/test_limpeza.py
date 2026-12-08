@@ -107,7 +107,7 @@ def test_osm_categories_are_canonicalized(raw, category, duration):
 
 @pytest.mark.parametrize(
     ("amenity", "category"),
-    [("ice_cream", "cafeteria"), ("bbq", "restaurante")],
+    [("ice_cream", "cafeteria"), ("bbq", "restaurante"), ("marketplace", "feira")],
 )
 def test_new_overpass_amenities_are_normalized_for_t1(amenity, category):
     row = normalize_one(
@@ -419,3 +419,19 @@ def test_contatos_do_osm_ficam_fora_da_base():
         assert is_contact_tag(key)
     for key in ("cuisine", "outdoor_seating", "contact:instagram", "internet_access"):
         assert not is_contact_tag(key)
+
+
+def test_osm_marketplace_is_a_free_fair():
+    row = normalize_one(
+        {"type": "node", "id": 9, "lat": -30.03, "lon": -51.21,
+         "tags": {"name": "Brique da Redenção", "amenity": "marketplace"}},
+        "osm",
+    )
+
+    assert row["categoria"] == "feira"
+    assert row["custo_tipo"] == "gratis"
+    assert row["duracao_media_min"] == 60
+
+
+def test_mapa_art_and_craft_market_type_is_a_fair():
+    assert canonical_category("Mercados de arte e artesanato") == "feira"

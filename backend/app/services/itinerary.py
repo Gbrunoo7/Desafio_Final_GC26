@@ -53,6 +53,10 @@ SYNONYMS = {
     "arte": "museu",
     "peca": "teatro",
     "livro": "biblioteca",
+    "feirinha": "feira",
+    "brique": "feira",
+    # Não é categoria: casa com a tag "area=Artesanato" dos espaços do Mapa da Cultura.
+    "artesanato": "artesanato",
 }
 
 

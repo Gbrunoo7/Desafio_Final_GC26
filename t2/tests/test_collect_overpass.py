@@ -33,6 +33,7 @@ def test_query_is_restricted_to_porto_alegre_bbox_and_target_tags():
     assert 'nwr["amenity"="cinema"]' in query
     assert 'nwr["amenity"="arts_centre"]' in query
     assert 'nwr["amenity"="bbq"]' in query
+    assert 'nwr["amenity"="marketplace"]' in query
     assert 'nwr["leisure"="park"]' in query
 
 
