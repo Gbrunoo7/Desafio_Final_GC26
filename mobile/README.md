@@ -1,4 +1,4 @@
-# T4 — Mobile (`mobile/`)
+# T4 — Mobile (`mobile/`): app PorAI
 
 Cliente Flutter do Fluxo 2 (tempo real). Comunica-se exclusivamente via HTTP com a API FastAPI (`docs/contrato-api-t3.md`) ou com o provedor simulado local (`MockItineraryApiService`).
 

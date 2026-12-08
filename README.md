@@ -1,7 +1,8 @@
-<h1 align="center">Itinerários Personalizados</h1>
+<h1 align="center">PorAI</h1>
 
 <p align="center">
-  <b>Diga o que quer fazer. Receba um roteiro de lazer pronto, acessível e feito para o seu dia.</b><br>
+  <b>Seu rolê por aí, montado por IA.</b><br>
+  Diga o que quer fazer. Receba um roteiro de lazer pronto, acessível e feito para o seu dia.<br>
   <sub>Desafio Final GC 26 · Equipe WANG's</sub>
 </p>
 
@@ -89,7 +90,7 @@ Planejar um passeio dá trabalho: é preciso descobrir o que abre no dia, o que 
 
 ## A solução
 
-O usuário fala ou digita o que quer fazer. Em segundos recebe um roteiro de **até cinco paradas** em Porto Alegre, combinando espaços culturais com cafés, parques e restaurantes. O roteiro já considera:
+**PorAI** junta *por aí*, de sair pela cidade, com *IA*, que monta o roteiro. O usuário fala ou digita o que quer fazer. Em segundos recebe um roteiro de **até cinco paradas** em Porto Alegre, combinando espaços culturais com cafés, parques e restaurantes. O roteiro já considera:
 
 - **Acessibilidade:** com "sou cadeirante" no pedido, só entram lugares com acessibilidade comprovada na fonte.
 - **Orçamento:** "sem gastar nada" ou "até R$ 60" viram filtros. Preço desconhecido aparece como *a confirmar*, nunca como gratuito.
