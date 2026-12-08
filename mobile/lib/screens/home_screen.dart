@@ -1135,7 +1135,7 @@ class _HomeScreenState extends State<HomeScreen> {
   PreferredSizeWidget _buildAppBar() {
     if (_mode == _HomeScreenStateMode.voice) {
       return AppBar(
-        title: const Text('itinerários'),
+        title: const Text('PorAI'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 4),
