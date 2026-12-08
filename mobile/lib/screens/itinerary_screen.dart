@@ -2,10 +2,12 @@ import '../widgets/tactile_button.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../config.dart';
 import '../models/itinerary.dart';
 import '../models/place.dart';
+import '../models/share_text.dart';
 import '../services/api_service.dart';
 import '../services/feedback_service.dart';
 import '../services/location_service.dart';
@@ -407,6 +409,19 @@ class _ItineraryScreenState extends State<ItineraryScreen>
     }
   }
 
+  Future<void> _share() async {
+    final text = buildShareText(_itinerary, date: _currentRequest.date);
+    final ok = await NavigationService.shareOnWhatsApp(text);
+    if (ok || !mounted) return;
+    // Sem WhatsApp (ou bloqueado): o roteiro vai para a área de transferência.
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    showTopNotification(
+      context,
+      'Não deu para abrir o WhatsApp. Roteiro copiado para colar onde quiser.',
+    );
+  }
+
   Future<void> _openNavigation(Place place, {required bool waze}) async {
     final ok = waze
         ? await NavigationService.openWaze(
@@ -600,6 +615,13 @@ class _ItineraryScreenState extends State<ItineraryScreen>
           icon: const Icon(Icons.close_rounded, size: 26),
         ),
         title: const Text('Seu roteiro'),
+        actions: [
+          IconButton(
+            tooltip: 'Compartilhar no WhatsApp',
+            onPressed: _share,
+            icon: const Icon(Icons.share_outlined, size: 24),
+          ),
+        ],
       ),
       body: CityGrid(
           child: Column(

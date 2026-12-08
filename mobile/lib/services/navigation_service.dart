@@ -24,6 +24,17 @@ class NavigationService {
     return _launchExternal(uri);
   }
 
+  /// Abre o WhatsApp (app ou web) com a mensagem pronta para escolher o contato.
+  static Future<bool> shareOnWhatsApp(String text) {
+    final uri = Uri(
+      scheme: 'https',
+      host: 'wa.me',
+      path: '/',
+      query: 'text=${Uri.encodeComponent(text)}',
+    );
+    return _launchExternal(uri);
+  }
+
   static Future<bool> openExternalLink(String url) async {
     final uri = Uri.tryParse(url);
     if (uri == null) return false;
