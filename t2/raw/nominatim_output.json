@@ -1,0 +1,1648 @@
+{
+  "metadata": {
+    "fonte": "openstreetmap",
+    "api_url": "https://nominatim.openstreetmap.org/search",
+    "cidade": "Porto Alegre",
+    "estado": "RS",
+    "admin_level": "8",
+    "bounding_box": [
+      -30.2576,
+      -51.3,
+      -29.905,
+      -51.01
+    ],
+    "recorte": "bbox",
+    "coletado_em": "2026-12-08T00:12:11.027216+00:00",
+    "query_overpass": "Fallback Nominatim após falha Overpass: https://overpass-api.de/api/interpreter: Falha ao consultar Overpass após 1 tentativas: HTTP Error 502: Bad Gateway; https://overpass.kumi.systems/api/interpreter: Falha ao consultar Overpass após 1 tentativas: Expecting value: line 1 column 1 (char 0)",
+    "fonte_coleta": "nominatim",
+    "fallback_nominatim": true
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 10656547705,
+      "lat": -30.0141169,
+      "lon": -51.2024008,
+      "tags": {
+        "phone": "+55 51 3268 7524",
+        "cuisine": "brazilian",
+        "opening_hours": "Mo-Fr 09:00-14:30",
+        "name": "Restaurante do Gringo",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "restaurant",
+      "display_name": "Restaurante do Gringo, 2426, Avenida Pernambuco, São Geraldo, Porto Alegre, Rio Grande do Sul, Região Sul, 90240-005, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 316886679,
+      "lat": -29.9781048,
+      "lon": -51.1763311,
+      "tags": {
+        "smoking": "no",
+        "building": "yes",
+        "outdoor_seating": "no",
+        "name": "Esquinas Bar & Restaurante",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Esquinas Bar & Restaurante, Avenida José Lutzenberger, Anchieta, Porto Alegre, Rio Grande do Sul, Região Sul, 90200-110, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 426448871,
+      "lat": -30.0033607,
+      "lon": -51.1382984,
+      "tags": {
+        "building": "yes",
+        "name": "Bar Sensação",
+        "amenity": "bar"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar Sensação, 735, Rua Dona Alzira, Sarandi, Porto Alegre, Rio Grande do Sul, Região Sul, 91110-010, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 421417293,
+      "lat": -30.0122771,
+      "lon": -51.1991359,
+      "tags": {
+        "building": "yes",
+        "name": "Bar & Bilhar",
+        "amenity": "bar"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar & Bilhar, 352, Rua Buarque de Macedo, São Geraldo, Porto Alegre, Rio Grande do Sul, Região Sul, 90220-002, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 418004068,
+      "lat": -30.0398796,
+      "lon": -51.2186536,
+      "tags": {
+        "bar": "yes",
+        "cuisine": "regional;burger;sandwich;coffee_shop;international",
+        "smoking": "isolated",
+        "website": "http://www.sandboxpoa.com",
+        "building": "house",
+        "capacity": "100",
+        "description": "Sandbox Bar Experimental is a local with impressive creation of cocktails and cousine in different and amazing out-of-the-box style.",
+        "opening_hours": "Tu-Sa 18:00-23:59",
+        "internet_access": "wlan",
+        "outdoor_seating": "yes",
+        "name": "Sandbox Bar Experimental",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Sandbox Bar Experimental, 84, Rua Octávio Corrêa, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-120, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 261306516,
+      "lat": -30.0264312,
+      "lon": -51.1972799,
+      "tags": {
+        "email": "contato@valentinabar.com.br",
+        "phone": "+55 51 2112-8575",
+        "website": "https://www.valentinabar.com.br/",
+        "building": "yes",
+        "opening_hours": "We-Sa 19:00-00:00",
+        "name": "Valen Bar",
+        "amenity": "pub"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Valen Bar, 27, Rua Tenente Coronel Fabricio Pilar, Moinhos de Vento, Porto Alegre, Rio Grande do Sul, Região Sul, 90440-030, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 425124105,
+      "lat": -30.0470541,
+      "lon": -51.1538816,
+      "tags": {
+        "building": "yes",
+        "name": "Bar da Curva",
+        "amenity": "bar"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar da Curva, Rua Y, Vila Pinto, Bom Jesus, Porto Alegre, Rio Grande do Sul, Região Sul, 91420-120, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2894790718,
+      "lat": -30.0649067,
+      "lon": -51.232919,
+      "tags": {
+        "phone": "+55 51 3232-1614",
+        "name": "Irineu's Bar",
+        "amenity": "bar"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Irineu's Bar, 654, Avenida Padre Cacique, Santa Tereza, Porto Alegre, Rio Grande do Sul, Região Sul, 90840-690, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 3753681982,
+      "lat": -30.0603803,
+      "lon": -51.2224566,
+      "tags": {
+        "wheelchair": "limited",
+        "name": "Bar dos Guri",
+        "amenity": "pub"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar dos Guri, Rua José de Alencar, Menino Deus, Porto Alegre, Rio Grande do Sul, Região Sul, 90850-180, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 5352518122,
+      "lat": -30.0315182,
+      "lon": -51.2256534,
+      "tags": {
+        "outdoor_seating": "no",
+        "name": "Bar e Restaurante Sirocco",
+        "amenity": "pub"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar e Restaurante Sirocco, Rua Riachuelo, Centro Histórico, Porto Alegre, Rio Grande do Sul, Região Sul, 90020-110, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2381961877,
+      "lat": -30.0507444,
+      "lon": -51.2220416,
+      "tags": {
+        "phone": "+55 51 3233-0795",
+        "wheelchair": "limited",
+        "name": "Raupp Bar e Restaurante",
+        "amenity": "bar"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Raupp Bar e Restaurante, 693, Avenida Getúlio Vargas, Menino Deus, Porto Alegre, Rio Grande do Sul, Região Sul, 90150-000, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 6238438174,
+      "lat": -30.0405369,
+      "lon": -51.2186966,
+      "tags": {
+        "phone": "+55 51 3574-2936",
+        "description": "Especializado em burgers e carnes na parrilla. Temos 12 torneiras de chopp artesanal e carta de drinks clássicos, autorais e com cervej",
+        "opening_hours": "Mo 18:00-23:00; Tu off; We-Th 18:00-00:00, Fr-Sa 18:00-00:30, Su 18:00-22:00",
+        "contact:instagram": "ossoparrillabar",
+        "name": "Osso Parrilla Bar",
+        "amenity": "pub"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Osso Parrilla Bar, 948, Rua General Lima e Silva, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90500-120, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4590204393,
+      "lat": -30.043145,
+      "lon": -51.2200785,
+      "tags": {
+        "phone": "+55 51 99119-1545",
+        "name": "Eski Bar",
+        "amenity": "pub"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Eski Bar, 1011, Rua José do Patrocínio, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-003, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 13565775494,
+      "lat": -30.0407989,
+      "lon": -51.2255753,
+      "tags": {
+        "name": "Gal Bar e Arte",
+        "amenity": "bar"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Gal Bar e Arte, 425, Rua João Alfredo, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-230, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 5922691921,
+      "lat": -30.0502521,
+      "lon": -51.2146849,
+      "tags": {
+        "diet:vegan": "only",
+        "opening_hours": "Tu-Fr 17:30-22:30; Sa 16:30-22:30",
+        "contact:facebook": "https://www.facebook.com/bardotiolu/",
+        "diet:gluten_free": "no",
+        "name": "Bar do Tio Lú",
+        "amenity": "fast_food"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar do Tio Lú, 1440, Rua Marcílio Dias, Vila Cabo Rocha, Azenha, Porto Alegre, Rio Grande do Sul, Região Sul, 90130-051, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 853556567,
+      "lat": -30.0316749,
+      "lon": -51.2350944,
+      "tags": {
+        "name": "Bar e Lancheria Alto Astral",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar e Lancheria Alto Astral, 666, Rua dos Andradas, Centro Histórico, Porto Alegre, Rio Grande do Sul, Região Sul, 90020-003, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4847601065,
+      "lat": -30.0029505,
+      "lon": -51.1512934,
+      "tags": {
+        "phone": "+55 51 3344-4482",
+        "cuisine": "pizza",
+        "outdoor_seating": "yes",
+        "name": "Deck Bar Chopp e Pizzaria",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Deck Bar Chopp e Pizzaria, 795, Avenida Panamericana, Jardim Lindóia, Porto Alegre, Rio Grande do Sul, Região Sul, 91050-190, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4805948810,
+      "lat": -30.0353311,
+      "lon": -51.2085551,
+      "tags": {
+        "phone": "+55 51 3331-6920",
+        "name": "Clube de Cultura Teatro Bar",
+        "amenity": "arts_centre"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Clube de Cultura Teatro Bar, 1853, Rua Ramiro Barcelos, Bom Fim, Porto Alegre, Rio Grande do Sul, Região Sul, 90420-140, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 11975906047,
+      "lat": -30.0355891,
+      "lon": -51.204779,
+      "tags": {
+        "phone": "+55 51 3517-4552",
+        "cuisine": "seafood",
+        "check_date": "2024-06-12",
+        "contact:instagram": "https://www.instagram.com/marujomarisqueriaybar",
+        "name": "Marujo Marisqueira y Bar",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Marujo Marisqueira y Bar, 198, Rua São Manoel, Rio Branco, Porto Alegre, Rio Grande do Sul, Região Sul, 90430-181, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 6258893449,
+      "lat": -30.0259171,
+      "lon": -51.2040062,
+      "tags": {
+        "phone": "+55 51 3222-7718",
+        "description": "Gastronomia variada e destaque ao estrogonofe da casa, drinques, quintal arborizado em clima moderno e retrô.",
+        "opening_hours": "Mo-Su 12:00-23:00",
+        "name": "Press Bar Restaurante",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Press Bar Restaurante, Rua Hilário Ribeiro, Moinhos de Vento, Porto Alegre, Rio Grande do Sul, Região Sul, 90510-000, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 6260014589,
+      "lat": -30.0259317,
+      "lon": -51.2039369,
+      "tags": {
+        "website": "https://www.20barra9.com/",
+        "description": "Hambúrgueres artesanais e espetos, além de brownies, cervejas e coquetéis, em espacinho boêmio e aconchegante.",
+        "opening_hours": "Mo-Su 11:30-00:00",
+        "name": "20BARRA9 Carniceria Bar Porto Alegre",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "bar",
+      "display_name": "20BARRA9 Carniceria Bar Porto Alegre, Rua Hilário Ribeiro, Moinhos de Vento, Porto Alegre, Rio Grande do Sul, Região Sul, 90510-000, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 6101504249,
+      "lat": -30.0282699,
+      "lon": -51.1585089,
+      "tags": {
+        "phone": "+55 51 3391-1010",
+        "name": "Gaucha Sports Bar",
+        "amenity": "pub"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Gaucha Sports Bar, 3228, Avenida Nilo Peçanha, Jardim Europa, Porto Alegre, Rio Grande do Sul, Região Sul, 91340-001, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 6602932093,
+      "lat": -30.0434143,
+      "lon": -51.1873257,
+      "tags": {
+        "name": "Bar e Restaurante Petrópolis",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar e Restaurante Petrópolis, 2194, Avenida Protásio Alves, Petrópolis, Porto Alegre, Rio Grande do Sul, Região Sul, 90630-010, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 3798864696,
+      "lat": -30.2099725,
+      "lon": -51.1847266,
+      "tags": {
+        "smoking": "separated",
+        "opening_hours": "22:00-05:00",
+        "name": "Santo Bar",
+        "amenity": "pub"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Santo Bar, 444, Avenida Heitor Vieira, Belém Novo, Porto Alegre, Rio Grande do Sul, Região Sul, 91780-080, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2154976309,
+      "lat": -30.0278462,
+      "lon": -51.2064139,
+      "tags": {
+        "email": "bardogoethe@gmail.com",
+        "phone": "+55 51 2118-7818",
+        "website": "http://www.bardogoethe.com.br",
+        "start_date": "1987",
+        "opening_hours": "Mo-Th 14:00-22:00; Fr-Sa 09:00-22:00",
+        "internet_access": "wlan",
+        "name": "Bar do Goethe",
+        "amenity": "bar"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar do Goethe, 112, Rua 24 de Outubro, Moinhos de Vento, Porto Alegre, Rio Grande do Sul, Região Sul, 90510-000, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 3234305630,
+      "lat": -30.031327,
+      "lon": -51.2333602,
+      "tags": {
+        "internet_access": "wlan",
+        "name": "La Gringa - Café, Chopp & Bar",
+        "amenity": "fast_food"
+      },
+      "nominatim_category": "bar",
+      "display_name": "La Gringa - Café, Chopp & Bar, Rua General João Manoel, Centro Histórico, Porto Alegre, Rio Grande do Sul, Região Sul, 90020-005, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2280097334,
+      "lat": -30.1038888,
+      "lon": -51.2536474,
+      "tags": {
+        "email": "contato@dompartyhouse.com.br",
+        "phone": "+55 51 3516-4154",
+        "website": "http://www.dompartyhouse.com.br",
+        "start_date": "2012",
+        "opening_hours": "Tu-Sa 19:00-01:00",
+        "name": "Dom Bar & Party House",
+        "amenity": "bar"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Dom Bar & Party House, 838, Avenida Copacabana, Vila Assunção, Porto Alegre, Rio Grande do Sul, Região Sul, 91900-050, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2191962094,
+      "lat": -30.0289253,
+      "lon": -51.2302935,
+      "tags": {
+        "opening_hours": "Mo-Fr 11:30-15:00",
+        "name": "Moeda Bar e Restaurante",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Moeda Bar e Restaurante, Rua Cassiano do Nascimento, Centro Histórico, Porto Alegre, Rio Grande do Sul, Região Sul, 90010-070, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4591757304,
+      "lat": -30.0429487,
+      "lon": -51.2241381,
+      "tags": {
+        "check_date": "2026-09-05",
+        "wheelchair": "limited",
+        "name": "Caos Bar",
+        "amenity": "pub"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Caos Bar, 701, Rua João Alfredo, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-230, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 3808872234,
+      "lat": -30.1195173,
+      "lon": -51.2130848,
+      "tags": {
+        "cuisine": "regional;pizza;burger",
+        "opening_hours": "Fr-Su 10:00-01:00",
+        "name": "Bar e Lancheria Tropical",
+        "amenity": "fast_food"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar e Lancheria Tropical, 440, Avenida Monte Cristo, Vila Nova, Porto Alegre, Rio Grande do Sul, Região Sul, 91750-200, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2510453094,
+      "lat": -30.0251973,
+      "lon": -51.1712231,
+      "tags": {
+        "name": "Bar Inglês",
+        "amenity": "bar"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar Inglês, Avenida Frei Caneca, Boa Vista, Porto Alegre, Rio Grande do Sul, Região Sul, 91330-002, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 1397395904,
+      "lat": -30.0714971,
+      "lon": -51.1195304,
+      "tags": {
+        "name": "Bar do Antônio",
+        "amenity": "fast_food"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar do Antônio, Trilha da FAUFRGS, Agronomia, Porto Alegre, Rio Grande do Sul, Região Sul, 91501-970, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 1397395226,
+      "lat": -30.0717875,
+      "lon": -51.1192306,
+      "tags": {
+        "name": "Bar da Letras",
+        "amenity": "fast_food"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar da Letras, Trilha da FAUFRGS, Agronomia, Porto Alegre, Rio Grande do Sul, Região Sul, 91501-970, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 13565775491,
+      "lat": -30.0405418,
+      "lon": -51.2258544,
+      "tags": {
+        "name": "Etnias Bar",
+        "amenity": "bar"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Etnias Bar, Rua João Alfredo, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-230, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4151914591,
+      "lat": -30.0427464,
+      "lon": -51.1907066,
+      "tags": {
+        "name": "Snoopy Bar",
+        "amenity": "bar"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Snoopy Bar, Rua Faria Santos, Petrópolis, Porto Alegre, Rio Grande do Sul, Região Sul, 90460-150, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4590629141,
+      "lat": -30.0391546,
+      "lon": -51.2197783,
+      "tags": {
+        "phone": "+55 51 3072-4800",
+        "name": "Infiel - Bar de Cervejas",
+        "amenity": "pub"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Infiel - Bar de Cervejas, 776, Rua General Lima e Silva, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-100, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2374459850,
+      "lat": -30.0404458,
+      "lon": -51.2190686,
+      "tags": {
+        "name": "Bar Rossi",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Bar Rossi, Rua Lopo Gonçalves, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90500-120, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 6258896455,
+      "lat": -30.0391827,
+      "lon": -51.2199783,
+      "tags": {
+        "phone": "+55 51 3072-4800",
+        "description": "Dezenas de cervejas artesanais, além de tira-gostos, em espaço relaxado e aconchegante com música ao vivo.",
+        "opening_hours": "Tu-Sa 18:00-00:00; Su 17:00-22:00",
+        "name": "Infiel - Bar de Cervejas Especiais",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "bar",
+      "display_name": "Infiel - Bar de Cervejas Especiais, 776, Rua General Lima e Silva, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-100, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 853556635,
+      "lat": -30.0307981,
+      "lon": -51.2326904,
+      "tags": {
+        "name": "Provincia do Cafe",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Provincia do Cafe, Rua dos Andradas, Centro Histórico, Porto Alegre, Rio Grande do Sul, Região Sul, 90020-003, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 485965696,
+      "lat": -30.0378394,
+      "lon": -51.2239648,
+      "tags": {
+        "phone": "+55 51 3392-7746",
+        "description": "Café que serve lanches, sobremesas, café e chás, conhecido por seu chai latte com especiarias indianas.",
+        "opening_hours": "Tu-Su 12:00-22:00",
+        "name": "Agridoce Café",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Agridoce Café, 1024, Rua Sarmento Leite, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-170, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 126014187,
+      "lat": -30.0359906,
+      "lon": -51.2180181,
+      "tags": {
+        "layer": "1",
+        "building": "yes",
+        "opening_hours": "Mo-Su,PH 09:00-18:00",
+        "name": "Café do Lago",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Café do Lago, Avenida Beira Lago, Farroupilha, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-310, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 418003363,
+      "lat": -30.0385271,
+      "lon": -51.2231072,
+      "tags": {
+        "email": "caferepublica@yahoo.com.br",
+        "phone": "+55 51 3573-8177",
+        "building": "commercial",
+        "opening_hours": "Mo-Sa 09:00-19:00; Su 10:00-16:00",
+        "outdoor_seating": "yes",
+        "name": "Café República Cup",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Café República Cup, 358, Rua da República, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-320, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 424298379,
+      "lat": -30.0418461,
+      "lon": -51.1827564,
+      "tags": {
+        "cuisine": "coffee_shop",
+        "building": "yes",
+        "name": "Amor e Flor Floricultura e Café",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Amor e Flor Floricultura e Café, Avenida Taquara, Petrópolis, Porto Alegre, Rio Grande do Sul, Região Sul, 90460-190, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 202958695,
+      "lat": -30.0423947,
+      "lon": -51.222481,
+      "tags": {
+        "lgbtq": "primary",
+        "phone": "+55 51 3221-9275",
+        "website": "http://www.venezianos.com.br",
+        "building": "yes",
+        "opening_hours": "Tu-Sa 20:00-04:00",
+        "contact:twitter": "https://twitter.com/Venezianos",
+        "name": "Venezianos Pub Café",
+        "amenity": "pub"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Venezianos Pub Café, 397, Rua Joaquim Nabuco, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-340, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 260508504,
+      "lat": -30.1136526,
+      "lon": -51.250872,
+      "tags": {
+        "email": "contato.cafeeprosa@gmail.com",
+        "phone": "+55 51 3264-4954",
+        "building": "yes",
+        "opening_hours": "Tu-Fr 10:00-19:30; Sa 09:30-19:30; Su 09:30-17:45",
+        "name": "Café & Prosa",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Café & Prosa, 963, Rua Doutor Mário Totta, Tristeza, Porto Alegre, Rio Grande do Sul, Região Sul, 91920-130, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 419347519,
+      "lat": -30.03655,
+      "lon": -51.2071002,
+      "tags": {
+        "building": "yes",
+        "opening_hours": "Mo-Fr 10:00-19:00; Sa 22:30-19:00",
+        "name": "Yami Café",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Yami Café, Rua Giordano Bruno, Rio Branco, Porto Alegre, Rio Grande do Sul, Região Sul, 90420-140, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 10811299261,
+      "lat": -30.0324456,
+      "lon": -51.2405427,
+      "tags": {
+        "check_date": "2023-04-14",
+        "name": "Z Café",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Z Café, Faixa Portuária, Porto de Porto Alegre, Centro Histórico, Porto Alegre, Rio Grande do Sul, Região Sul, 90020-000, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 11415446026,
+      "lat": -30.0393979,
+      "lon": -51.2143404,
+      "tags": {
+        "phone": "+55 51 3517 9779",
+        "opening_hours": "We-Mo",
+        "name": "Choro Jazz Café",
+        "amenity": "bar"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Choro Jazz Café, 51, Rua Santana, Farroupilha, Porto Alegre, Rio Grande do Sul, Região Sul, 90040-370, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 11564424902,
+      "lat": -30.0326427,
+      "lon": -51.237416,
+      "tags": {
+        "website": "https://www.instagram.com/sindicocafe/",
+        "name": "Síndico Torra e Café",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Síndico Torra e Café, 419, Rua dos Andradas, Centro Histórico, Porto Alegre, Rio Grande do Sul, Região Sul, 90020-000, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 12251501901,
+      "lat": -30.038251,
+      "lon": -51.2231749,
+      "tags": {
+        "opening_hours": "Mo-Sa 08:30-20:00; Su 13:00-20:00",
+        "name": "Multicultura Café",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Multicultura Café, Rua da República, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-320, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 10056299024,
+      "lat": -30.0278232,
+      "lon": -51.2191797,
+      "tags": {
+        "phone": "+55 51 3391-2726",
+        "check_date": "2022-09-27",
+        "wheelchair": "no",
+        "payment:visa": "yes",
+        "outdoor_seating": "no",
+        "payment:mastercard": "yes",
+        "name": "Café Brasil",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Café Brasil, 724, Avenida Alberto Bins, Floresta, Porto Alegre, Rio Grande do Sul, Região Sul, 90030-141, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4942251976,
+      "lat": -30.0423385,
+      "lon": -51.2242313,
+      "tags": {
+        "email": "contato@lustystudio.com.br",
+        "phone": "+55 51 3574-4001",
+        "website": "http://www.lustypoledancecafe.com.br/",
+        "opening_hours": "Mo-Fr 14:00-22:00; Sa 13:30-16:00",
+        "name": "Lusty Pole Dance Café",
+        "amenity": "arts_centre"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Lusty Pole Dance Café, 677, Rua Lopo Gonçalves, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-370, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2279747437,
+      "lat": -30.0308437,
+      "lon": -51.234489,
+      "tags": {
+        "level": "7",
+        "phone": "+55 51 3226-0789",
+        "website": "http://www.cafesantodecasa.com.br",
+        "start_date": "2007",
+        "wheelchair": "yes",
+        "opening_hours": "Tu-Fr 10:00-23:30; Sa-Su 12:00-23:30",
+        "internet_access": "wlan",
+        "name": "Café Santo de Casa",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Café Santo de Casa, 736, Rua dos Andradas, Centro Histórico, Porto Alegre, Rio Grande do Sul, Região Sul, 90020-003, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 11553907774,
+      "lat": -30.0186173,
+      "lon": -51.2066173,
+      "tags": {
+        "phone": "+55 51 33463379",
+        "website": "https://www.instagram.com/abuelacafes/",
+        "name": "Abuela Café & Torrefação",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Abuela Café & Torrefação, 664, Rua Câncio Gomes, Floresta, Porto Alegre, Rio Grande do Sul, Região Sul, 90220-060, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4846502441,
+      "lat": -30.034902,
+      "lon": -51.1792865,
+      "tags": {
+        "cuisine": "regional",
+        "organic": "yes",
+        "diet:vegan": "only",
+        "opening_hours": "Su-Sa 11:30-14:30",
+        "diet:gluten_free": "yes",
+        "contact:instagram": "almaveganacafe",
+        "name": "Alma Vegana Café",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Alma Vegana Café, 1265, Avenida Lageado, Petrópolis, Porto Alegre, Rio Grande do Sul, Região Sul, 90470-340, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 5865548456,
+      "lat": -30.0306083,
+      "lon": -51.2059537,
+      "tags": {
+        "email": "estomagocafe@hotmail.com",
+        "phone": "+55 51 3573-5396",
+        "cuisine": "international",
+        "diet:vegan": "only",
+        "opening_hours": "Mo-Fr 12:00-20:00; Sa 12:00-18:00",
+        "contact:facebook": "https://www.facebook.com/estomagocafe/",
+        "name": "Estômago Café Vegano",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Estômago Café Vegano, 275, Rua Miguel Tostes, Rio Branco, Porto Alegre, Rio Grande do Sul, Região Sul, 90430-131, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4422379379,
+      "lat": -30.0189441,
+      "lon": -51.1979075,
+      "tags": {
+        "name": "Café da Quintino",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Café da Quintino, Rua Quintino Bocaiúva, Moinhos de Vento, Porto Alegre, Rio Grande do Sul, Região Sul, 90540-001, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 7232624151,
+      "lat": -30.039618,
+      "lon": -51.2084164,
+      "tags": {
+        "phone": "+55 51 3737-4654",
+        "website": "https://mattina.com.br/",
+        "opening_hours": "Mo-Sa 08:00-20:00",
+        "name": "Mattina Cafè Bistrô",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Mattina Cafè Bistrô, 704, Avenida Jerônimo de Ornelas, Santana, Porto Alegre, Rio Grande do Sul, Região Sul, 90035-007, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 7231247196,
+      "lat": -30.0288448,
+      "lon": -51.2009277,
+      "tags": {
+        "opening_hours": "Mo-Su 15:00-00:00",
+        "name": "Serefe Cafè",
+        "amenity": "bar"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Serefe Cafè, 5, Ciclovia Goethe, Rio Branco, Porto Alegre, Rio Grande do Sul, Região Sul, 90430-001, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2641007673,
+      "lat": -30.0367029,
+      "lon": -51.1864314,
+      "tags": {
+        "phone": "+55 51 3029-6490",
+        "website": "https://www.zcafe.com.br/",
+        "start_date": "2005",
+        "wheelchair": "yes",
+        "opening_hours": "Su-Th 09:30-00:00; Fr-Sa 09:30-01:30",
+        "name": "Z Café Bella Vista",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Z Café Bella Vista, 543, Avenida Nilópolis, Petrópolis, Porto Alegre, Rio Grande do Sul, Região Sul, 90560-005, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4121873779,
+      "lat": -30.0271041,
+      "lon": -51.1817012,
+      "tags": {
+        "smoking": "no",
+        "name": "Valkiria Café",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Valkiria Café, 604, Avenida Carlos Gomes, Boa Vista, Porto Alegre, Rio Grande do Sul, Região Sul, 90480-002, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 6259964757,
+      "lat": -30.0298106,
+      "lon": -51.2054606,
+      "tags": {
+        "phone": "+55 51 3086-3087",
+        "cuisine": "french",
+        "website": "https://www.housecafebistro.com.br/",
+        "description": "Bistrô requintado e aconchegante, com música ambiente e um extenso cardápio da culinária sofisticada francesa.",
+        "opening_hours": "Mo-We 12:00-14:00; Th-Sa 20:00-24:00",
+        "name": "House Café Bistro",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "House Café Bistro, 19, Rua Dona Laura, Rio Branco, Porto Alegre, Rio Grande do Sul, Região Sul, 90430-091, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 5349525421,
+      "lat": -30.0294542,
+      "lon": -51.2286248,
+      "tags": {
+        "opening_hours": "Mo-Fr 07:30-19:30",
+        "name": "Café a Brasileira",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Café a Brasileira, 310, Rua Uruguai, Centro Histórico, Porto Alegre, Rio Grande do Sul, Região Sul, 90020-008, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 14355402200,
+      "lat": -30.0226429,
+      "lon": -51.2044164,
+      "tags": {
+        "cuisine": "european",
+        "outdoor_seating": "yes",
+        "name": "Mills café e restaurante",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Mills café e restaurante, 364, Rua Barão de Santo Ângelo, Moinhos de Vento, Porto Alegre, Rio Grande do Sul, Região Sul, 90570-090, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 14002422801,
+      "lat": -30.0603153,
+      "lon": -51.2293243,
+      "tags": {
+        "level": "0",
+        "phone": "+55 51 99525 9954",
+        "cuisine": "breakfast;coffee_shop;sandwich;tea",
+        "opening_hours": "Mo-Fr 07:30-19:00; Sa 08:00-12:00",
+        "outdoor_seating": "yes",
+        "contact:instagram": "done.cafe",
+        "name": "Done Café",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Done Café, 67, Rua Antenor Lemos, Menino Deus, Porto Alegre, Rio Grande do Sul, Região Sul, 90850-100, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2427104123,
+      "lat": -30.0188557,
+      "lon": -51.2059805,
+      "tags": {
+        "opening_hours": "Mo-Fr 08:00-22:00",
+        "name": "Hall Café",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Hall Café, 1496, Avenida Cristóvão Colombo, Floresta, Porto Alegre, Rio Grande do Sul, Região Sul, 90560-004, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 10119048772,
+      "lat": -30.022303,
+      "lon": -51.2085882,
+      "tags": {
+        "email": "mais1cafeflorestapoa@gmail.com",
+        "phone": "+55 51 99847 2327",
+        "branch": "Cristóvão Colombo",
+        "cuisine": "coffee_shop",
+        "takeaway": "yes",
+        "opening_hours": "Mo-Fr 07:30-19:00; Sa 08:00-17:00",
+        "brand:wikidata": "Q120041488",
+        "contact:instagram": "mais1cafe.cristovao",
+        "name": "Mais1 Café",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Mais1 Café, Rua Doutor Vale, Moinhos de Vento, Porto Alegre, Rio Grande do Sul, Região Sul, 90560-010, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4880339932,
+      "lat": -30.0365053,
+      "lon": -51.211411,
+      "tags": {
+        "phone": "+55 51 3332-2926",
+        "website": "http://www.cafedobrique.com.br/",
+        "wheelchair": "yes",
+        "name": "Café do Brique",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Café do Brique, Loja 1, Largo Doutor José Faibes Lubianca, Farroupilha, Porto Alegre, Rio Grande do Sul, Região Sul, 90040-120, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 6237426899,
+      "lat": -30.0357947,
+      "lon": -51.2098976,
+      "tags": {
+        "phone": "+55 51 3311-0066",
+        "description": "Pratos seletos da cozinha brasileira e grelhados, em rede expressa com balcão de café, lanches e sobremesas.",
+        "opening_hours": "Mo-Fr 07:00-19:00",
+        "name": "Viena Café",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Viena Café, Rua Felipe Camarão, Bom Fim, Porto Alegre, Rio Grande do Sul, Região Sul, 90035-140, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2784124690,
+      "lat": -30.0410102,
+      "lon": -51.2185638,
+      "tags": {
+        "phone": "+55 51 3407-8668",
+        "diet:vegan": "yes",
+        "wheelchair": "limited",
+        "opening_hours": "Mo-Fr 08:00-20:00; Sa 10:00-20:00; Su 14:00-20:00",
+        "diet:vegetarian": "yes",
+        "name": "Consulado do Café",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Consulado do Café, 989, Rua General Lima e Silva, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-103, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 7137597603,
+      "lat": -30.036544,
+      "lon": -51.2084684,
+      "tags": {
+        "name": "Café da Estação",
+        "amenity": "cafe"
+      },
+      "nominatim_category": "cafe",
+      "display_name": "Café da Estação, Rua Ramiro Barcelos, Bom Fim, Porto Alegre, Rio Grande do Sul, Região Sul, 90420-140, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 189252283,
+      "lat": -30.1026396,
+      "lon": -51.2505862,
+      "tags": {
+        "phone": "+55 51 3019-8859",
+        "website": "http://www.mulligan.com.br",
+        "building": "yes",
+        "name": "Mulligan Irish Pub Zona Sul",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Mulligan Irish Pub Zona Sul, 1468, Avenida Wenceslau Escobar, Tristeza, Porto Alegre, Rio Grande do Sul, Região Sul, 91900-000, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 258819204,
+      "lat": -30.0380995,
+      "lon": -51.2124843,
+      "tags": {
+        "email": "contato@shamrockpub.com.br",
+        "phone": "+55 51 3328-9299",
+        "website": "http://www.shamrockpub.com.br/",
+        "building": "yes",
+        "start_date": "2002",
+        "wheelchair": "no",
+        "opening_hours": "Tu-Th 18:00-02:00; Fr 18:00-04:00; Sa 19:00-04:00",
+        "name": "Shamrock Irish Pub",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Shamrock Irish Pub, 32, Rua Vieira de Castro, Farroupilha, Porto Alegre, Rio Grande do Sul, Região Sul, 90040-320, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 242646557,
+      "lat": -30.0534315,
+      "lon": -51.2225047,
+      "tags": {
+        "email": "tacopub@tacopub.com.br",
+        "phone": "+55 51 3061-3035",
+        "cuisine": "pizza",
+        "website": "https://tacopub.com.br/",
+        "building": "yes",
+        "start_date": "2005",
+        "wheelchair": "yes",
+        "opening_hours": "Su-Sa 18:00-00:00",
+        "internet_access": "wlan",
+        "name": "Taco Pub",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Taco Pub, 989, Avenida Getúlio Vargas, Menino Deus, Porto Alegre, Rio Grande do Sul, Região Sul, 90150-002, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 1661701594,
+      "lat": -30.0262447,
+      "lon": -51.2051315,
+      "tags": {
+        "phone": "+55 51 3395-1468",
+        "website": "https://www.dadobier.com.br/",
+        "description": "Buffet e cardápio internacional, além de cervejas artesanais da marca DaDo Bier, em casa de estilo europeu.",
+        "opening_hours": "Mo-Fr 11:30-14:30,17:00-00:00, Sa 12:00-00:00 ,Su 12:00-15:30",
+        "name": "DaDo Pub (FECHADO)",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "pub",
+      "display_name": "DaDo Pub (FECHADO), Rua Padre Chagas, Moinhos de Vento, Porto Alegre, Rio Grande do Sul, Região Sul, 90510-040, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 1661701595,
+      "lat": -30.0242283,
+      "lon": -51.2025996,
+      "tags": {
+        "name": "Thomas Pub",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Thomas Pub, 330, Rua Padre Chagas, Moinhos de Vento, Porto Alegre, Rio Grande do Sul, Região Sul, 90570-080, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 6101494881,
+      "lat": -30.0279519,
+      "lon": -51.1580559,
+      "tags": {
+        "phone": "+55 51 3019-8859",
+        "name": "Mulligan Irish Pub",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Mulligan Irish Pub, 3228, Avenida Nilo Peçanha, Jardim Europa, Porto Alegre, Rio Grande do Sul, Região Sul, 91340-001, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4275767251,
+      "lat": -29.9958242,
+      "lon": -51.2019555,
+      "tags": {
+        "website": "http://freeriders.com.br/",
+        "name": "Free Riders Pub",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Free Riders Pub, 1561, Rua Frederico Mentz, Navegantes, Porto Alegre, Rio Grande do Sul, Região Sul, 90240-200, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 6238073300,
+      "lat": -30.0396404,
+      "lon": -51.2198792,
+      "tags": {
+        "phone": "+55 51 3391-3901",
+        "website": "http://charliebrowniebr.com/charlie-pub/",
+        "description": "Pequeno espaço gastronômico descontraído e intimista de cafés especiais com balcão de confeitaria refinada.",
+        "opening_hours": "Tu-Sa 15:00-00:00; Su 15:00-21:00",
+        "name": "Charlie Pub | Drinks & CoffeShop",
+        "amenity": "bar"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Charlie Pub | Drinks & CoffeShop, Rua General Lima e Silva, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90500-120, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 12063960142,
+      "lat": -30.032165,
+      "lon": -51.2162446,
+      "tags": {
+        "name": "Grastro Pub SER",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Grastro Pub SER, Rua Tomaz Flores, Bom Fim, Porto Alegre, Rio Grande do Sul, Região Sul, 90035-200, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 12063958124,
+      "lat": -30.032349,
+      "lon": -51.2162729,
+      "tags": {
+        "microbrewery": "yes",
+        "opening_hours": "Mo-Fr 17:00-23:00; Sa 17:00-24:00",
+        "name": "Gastro Pub SER",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Gastro Pub SER, Rua Tomaz Flores, Bom Fim, Porto Alegre, Rio Grande do Sul, Região Sul, 90035-200, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 6238761556,
+      "lat": -30.038456,
+      "lon": -51.2258568,
+      "tags": {
+        "phone": "+55 51 3221-7833",
+        "website": "https://www.malvadeza.com",
+        "description": "Bar acolhedor com pegada de caubói tem bandas diversas ao vivo e cerveja própria de garrafa e de torneira.",
+        "opening_hours": "Mo-Fr 11:30-14:30,18:30-24:00; Sa 20:00-01:00; Su 18:30-24:00",
+        "name": "Malvadeza Pub",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Malvadeza Pub, 76, Travessa do Carmo, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-230, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 7602721291,
+      "lat": -30.1101377,
+      "lon": -51.2552236,
+      "tags": {
+        "name": "Dado Pub Zona Sul",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Dado Pub Zona Sul, Avenida Otto Niemeyer, Tristeza, Porto Alegre, Rio Grande do Sul, Região Sul, 91900-190, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2873912706,
+      "lat": -30.0047936,
+      "lon": -51.1518917,
+      "tags": {
+        "name": "Libanesa Pub",
+        "amenity": "restaurant"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Libanesa Pub, Praça Libanesa, Jardim Lindóia, Porto Alegre, Rio Grande do Sul, Região Sul, 91050-340, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 6238181138,
+      "lat": -30.0335007,
+      "lon": -51.2108116,
+      "tags": {
+        "phone": "+55 51 3029-1903",
+        "website": "https://hooroohouse.com.br/",
+        "description": "Bar e cozinha australiana com pratos fartos, sobremesas e temperos sul-americanos, em ambiente descontraído",
+        "opening_hours": "Tu-Su 11:30-14:00,18:00-24:00",
+        "name": "Hooroo - Australian Pub",
+        "amenity": "bar"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Hooroo - Australian Pub, Rua Fernandes Vieira, Bom Fim, Porto Alegre, Rio Grande do Sul, Região Sul, 90035-090, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 7215405788,
+      "lat": -30.0416756,
+      "lon": -51.2218857,
+      "tags": {
+        "phone": "+55 51 98461-7329",
+        "opening_hours": "Mo-Su 18:00-00:00",
+        "name": "Tspir Pub",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Tspir Pub, 444, Rua Lopo Gonçalves, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-350, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 3108273676,
+      "lat": -30.0317886,
+      "lon": -51.2314336,
+      "tags": {
+        "name": "Tuyuty Pub",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Tuyuty Pub, Rua Riachuelo, Centro Histórico, Porto Alegre, Rio Grande do Sul, Região Sul, 90010-272, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 2129780384,
+      "lat": -30.1049037,
+      "lon": -51.2549114,
+      "tags": {
+        "phone": "+55 51 3019-8859",
+        "website": "http://www.mulligan.com.br",
+        "name": "Mulligan Irish Pub Paseo",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Mulligan Irish Pub Paseo, 1823, Avenida Wenceslau Escobar, Tristeza, Porto Alegre, Rio Grande do Sul, Região Sul, 91900-000, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 225165439,
+      "lat": -30.0405883,
+      "lon": -51.2186426,
+      "tags": {
+        "email": "info@dirtyoldman.com.br",
+        "phone": "+55 51 3085-8227",
+        "website": "http://www.dirtyoldman.com.br/",
+        "building": "yes",
+        "wheelchair": "no",
+        "opening_hours": "Tu-Su 19:00-00:00",
+        "name": "Dirty Old Man",
+        "amenity": "pub"
+      },
+      "nominatim_category": "pub",
+      "display_name": "Dirty Old Man, 956, Rua General Lima e Silva, Cidade Baixa, Porto Alegre, Rio Grande do Sul, Região Sul, 90050-103, Brasil"
+    },
+    {
+      "type": "relation",
+      "id": 3190472,
+      "lat": -30.0370315,
+      "lon": -51.2155872,
+      "tags": {
+        "tourism": "attraction",
+        "website": "http://www.parqueredencao.com.br",
+        "wikidata": "Q2743869",
+        "wikipedia": "pt:Parque Farroupilha",
+        "start_date": "1935",
+        "artist_name": "Alfred Agache",
+        "listed_status": "Grade II",
+        "name": "Parque Farroupilha",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Farroupilha, Farroupilha, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "relation",
+      "id": 3190439,
+      "lat": -30.055814,
+      "lon": -51.2323209,
+      "tags": {
+        "tourism": "attraction",
+        "website": "https://www2.portoalegre.rs.gov.br/smam/default.php?p_secao=198",
+        "operator": "PMPA",
+        "wikidata": "Q1583896",
+        "wikipedia": "pt:Parque Marinha do Brasil",
+        "start_date": "1978",
+        "artist_name": "Ivan Mizoguchi; Rogério Malinsky",
+        "name": "Parque Marinha do Brasil",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Marinha do Brasil, Praia de Belas, Porto Alegre, Rio Grande do Sul, Região Sul, 90020-020, Brasil"
+    },
+    {
+      "type": "relation",
+      "id": 7894456,
+      "lat": -30.0266084,
+      "lon": -51.2003832,
+      "tags": {
+        "access": "yes",
+        "animal": "birds",
+        "natural": "grassland",
+        "surface": "gravel",
+        "tourism": "attraction",
+        "sidewalk": "both",
+        "wikidata": "Q6894667",
+        "wikipedia": "pt:Parque Moinhos de Vento",
+        "start_date": "1972",
+        "bicycle_parking": "stands",
+        "name": "Parque Moinhos de Vento",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Moinhos de Vento, Moinhos de Vento, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "relation",
+      "id": 2730517,
+      "lat": -30.1188355,
+      "lon": -51.240386,
+      "tags": {
+        "boundary": "protected_area",
+        "wikidata": "Q10332512",
+        "wikipedia": "pt:Morro do Osso",
+        "protect_class": "7",
+        "protection_title": "parque natural",
+        "name": "Parque Natural Morro do Osso",
+        "leisure": "nature_reserve"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Natural Morro do Osso, Sétimo Céu, Porto Alegre, Rio Grande do Sul, Região Sul, 91760-410, Brasil"
+    },
+    {
+      "type": "relation",
+      "id": 4428562,
+      "lat": -30.1049186,
+      "lon": -51.0947076,
+      "tags": {
+        "boundary": "protected_area",
+        "wikidata": "Q10345253",
+        "wikipedia": "pt:Parque Natural Municipal Saint-Hilaire",
+        "start_date": "1947",
+        "opening_hours": "Su-Sa 07:30-18:30",
+        "protect_class": "7",
+        "protection_title": "parque natural municipal",
+        "name": "Parque Natural Municipal Saint-Hilaire",
+        "leisure": "nature_reserve"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Natural Municipal Saint-Hilaire, Passo do Sabão, Viamão, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 377514300,
+      "lat": -30.1030885,
+      "lon": -51.2032596,
+      "tags": {
+        "wikidata": "Q10345122",
+        "wikipedia": "pt:Parque Gabriel Knijnik",
+        "name": "Parque Gabriel Knijnik",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Gabriel Knijnik, 2300, Nonoai, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 428321407,
+      "lat": -30.0368664,
+      "lon": -51.0893934,
+      "tags": {
+        "operator": "Parque da Solidariedade",
+        "opening_hours": "24/7",
+        "operator:type": "community",
+        "name": "Parque da Solidariedade",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque da Solidariedade, Mário Quintana, Alvorada, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 237147760,
+      "lat": -29.9844688,
+      "lon": -51.1894289,
+      "tags": {
+        "wikidata": "Q597074",
+        "wikipedia": "pt:Parque Mascarenhas de Moraes",
+        "start_date": "1982",
+        "name": "Parque Marechal Mascarenhas de Moraes",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Marechal Mascarenhas de Moraes, Humaitá, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 218328241,
+      "lat": -30.0264899,
+      "lon": -51.1118967,
+      "tags": {
+        "barrier": "fence",
+        "wikipedia": "pt:Parque Chico Mendes",
+        "fence_type": "chain_link",
+        "start_date": "1992",
+        "name": "Parque Chico Mendes",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Chico Mendes, Mário Quintana, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 237142526,
+      "lat": -30.0402267,
+      "lon": -51.2376462,
+      "tags": {
+        "barrier": "fence",
+        "tourism": "attraction",
+        "wikipedia": "pt:Parque Maurício Sirotski Sobrinho",
+        "fence_type": "chain_link",
+        "start_date": "1981",
+        "name": "Parque Maurício Sirotsky Sobrinho",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Maurício Sirotsky Sobrinho, Praia de Belas, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "relation",
+      "id": 7332402,
+      "lat": -30.0053942,
+      "lon": -51.1193289,
+      "tags": {
+        "name": "Praça Parque Reserva do Açungui",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Praça Parque Reserva do Açungui, Sarandi, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 159069609,
+      "lat": -30.0239794,
+      "lon": -51.1400892,
+      "tags": {
+        "name": "Parque Brigada Militar",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Brigada Militar, Jardim Itu, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 242788579,
+      "lat": -30.0232594,
+      "lon": -51.1507214,
+      "tags": {
+        "name": "Parque dos Nativos",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque dos Nativos, Vila Ipiranga, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 287717517,
+      "lat": -30.0143148,
+      "lon": -51.1749469,
+      "tags": {
+        "wikipedia": "pt:Parque Alim Pedro",
+        "start_date": "1940",
+        "name": "Parque Alim Pedro",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Alim Pedro, Passo da Areia, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "relation",
+      "id": 3190473,
+      "lat": -30.0353045,
+      "lon": -51.2195995,
+      "tags": {
+        "name": "Parque Paulo Gama",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Paulo Gama, Farroupilha, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 244251422,
+      "lat": -29.9974136,
+      "lon": -51.1232452,
+      "tags": {
+        "name": "Praça Parque Reserva do Ibirama",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Praça Parque Reserva do Ibirama, Sarandi, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "relation",
+      "id": 7332403,
+      "lat": -30.0043244,
+      "lon": -51.1240372,
+      "tags": {
+        "name": "Praça Parque Residencial Malcon",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Praça Parque Residencial Malcon, Sarandi, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 38447725,
+      "lat": -30.1109915,
+      "lon": -51.249829,
+      "tags": {
+        "name": "Parque Professor Gaelzer",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Professor Gaelzer, Tristeza, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 244642591,
+      "lat": -30.1685854,
+      "lon": -51.1924467,
+      "tags": {
+        "name": "Parque João Pereira da Fonseca",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque João Pereira da Fonseca, Hípica, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "way",
+      "id": 218328321,
+      "lat": -30.0418712,
+      "lon": -51.1817709,
+      "tags": {
+        "phone": "+55 51 3289-4868",
+        "operator": "SME",
+        "name": "Parque Tamandaré",
+        "leisure": "park"
+      },
+      "nominatim_category": "park",
+      "display_name": "Parque Tamandaré, Petrópolis, Porto Alegre, Rio Grande do Sul, Região Sul, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 13784835453,
+      "lat": -30.04526,
+      "lon": -51.1382599,
+      "tags": {
+        "name": "Food Park",
+        "amenity": "fast_food"
+      },
+      "nominatim_category": "park",
+      "display_name": "Food Park, Rua Abram Goldszteim, Jardim Carvalho, Porto Alegre, Rio Grande do Sul, Região Sul, 91450-155, Brasil"
+    },
+    {
+      "type": "node",
+      "id": 4589840840,
+      "lat": -30.0382285,
+      "lon": -51.2115008,
+      "tags": {
+        "cuisine": "burger",
+        "takeaway": "yes",
+        "wheelchair": "yes",
+        "description": "Local alternativo com Food Truck e cervejarias artesanais.",
+        "drive_through": "yes",
+        "outdoor_seating": "yes",
+        "toilets:wheelchair": "no",
+        "name": "Bom Fim Food Park",
+        "amenity": "fast_food"
+      },
+      "nominatim_category": "park",
+      "display_name": "Bom Fim Food Park, 946, Avenida Venâncio Aires, Farroupilha, Porto Alegre, Rio Grande do Sul, Região Sul, 90040-193, Brasil"
+    }
+  ]
+}
