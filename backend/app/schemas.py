@@ -224,7 +224,8 @@ class ItineraryResponse(ItinerarySummary):
     weather: dict = Field(
         default_factory=dict,
         description="Previsão do dia (Open-Meteo). `available: false` quando a previsão falhou e o "
-        "filtro de chuva não foi aplicado.",
+        "filtro de chuva não foi aplicado; `outdoor_filtered: true` quando lugares ao ar livre "
+        "ficaram de fora por chuva ou tempestade.",
     )
     selection_method: SelectionMethod = Field(
         default=SelectionMethod.regras,

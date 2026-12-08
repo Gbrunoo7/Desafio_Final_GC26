@@ -56,7 +56,8 @@ Gera um roteiro de até 5 paradas.
     "weather_code": 51,
     "temperature_max": 28.0,
     "temperature_min": 17.6,
-    "precipitation_probability_max": 24
+    "precipitation_probability_max": 24,
+    "outdoor_filtered": false
   },
   "stops": [
     {
@@ -94,6 +95,8 @@ Gera um roteiro de até 5 paradas.
 
 - `selection_method`: `ia` quando a IA escolheu; `regras` quando não há IA configurada ou a resposta dela foi rejeitada.
 - `weather.available = false` quando a Open-Meteo falhou; nesse caso o filtro de chuva não é aplicado.
+- `weather.outdoor_filtered = true` quando os lugares ao ar livre saíram do roteiro: chuva a partir de 50% ou tempestade (códigos 95-99) com qualquer probabilidade. O app usa esse campo para mostrar o aviso de chuva, em vez de refazer a regra.
+- **Mínimo de 3 paradas com IA:** se a IA devolver menos (ex.: lê "museu e café" ao pé da letra), as regras completam até 3, perto da última parada e dentro do orçamento. Com `max_stops` menor que 3, vale o `max_stops`.
 - **Mesmo local:** um evento a até 50 m de outro item escolhido vira uma parada só. O evento é o `place` e os demais vão em `same_venue`. Tempo de visita = o maior entre eles.
 - **Custo honesto:** `estimated_cost` da parada é `null` quando não há dados de preço (nunca é tratado como gratuito). O total soma só os preços conhecidos e `cost_unknown_stops` diz quantas paradas ficaram de fora. O app deve exibir isso (ex.: "R$ 75 + 1 local sem preço informado").
 - **Tempo:** `visit_minutes` soma as visitas. `travel_minutes` só é calculado com `transport` (distância em linha reta × 1,3, na velocidade média do meio). `estimated_minutes` = visita + deslocamento, quando houver.

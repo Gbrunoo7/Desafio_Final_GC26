@@ -396,19 +396,28 @@ def plan_by_rules(
     candidates: list[Place],
     request: ItineraryRequest,
     preferences: list[str],
+    *,
+    start: list[Group] | None = None,
+    target_stops: int | None = None,
 ) -> list[Group]:
     """Roteiro guloso: próxima parada mais perto, variando categorias e respeitando o orçamento total.
 
     Eventos no mesmo local de uma parada escolhida entram junto com ela, sem ocupar outra vaga.
     Usado quando não há IA configurada ou quando a resposta da IA é rejeitada.
-    """
-    chosen: list[Place] = []
-    used_categories: set[str] = set()
-    remaining_budget = request.budget
-    position: Location | Place = request.location
-    stops = 0
 
-    while stops < request.max_stops:
+    Com `start` (paradas já escolhidas, ex.: pela IA), continua a partir da última delas até
+    `target_stops` e devolve só as paradas novas.
+    """
+    start = start or []
+    chosen: list[Place] = [place for main, _, extras in start for place in (main, *extras)]
+    used_categories: set[str] = {place.categoria for place in chosen}
+    remaining_budget = request.budget - sum(known_cost(place) or 0 for place in chosen)
+    position: Location | Place = start[-1][0] if start else request.location
+    stops = len(start)
+    already = len(chosen)
+    limit = min(target_stops or request.max_stops, request.max_stops)
+
+    while stops < limit:
         chosen_ids = {place.id_origem for place in chosen}
         pool = [
             place
@@ -441,7 +450,7 @@ def plan_by_rules(
         position = best
         stops += 1
 
-    return group_same_venue([(place, None) for place in chosen])
+    return group_same_venue([(place, None) for place in chosen[already:]])
 
 
 def rule_justification(place: Place, preferences: list[str], accessible: bool) -> str:

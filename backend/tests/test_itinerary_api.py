@@ -164,7 +164,10 @@ def test_ai_selection_is_used_when_valid(backends):
     body = post(text="arte e café").json()
 
     assert body["selection_method"] == "ia"
-    assert [s["place"]["id_origem"] for s in body["stops"]] == ["mc_espaco_1045", "osm_node_ex_13"]
+    ids = [s["place"]["id_origem"] for s in body["stops"]]
+    # As duas da IA vêm primeiro, na ordem dela; a terceira é completada pelas regras.
+    assert ids[:2] == ["mc_espaco_1045", "osm_node_ex_13"]
+    assert len(ids) == 3
     assert body["stops"][0]["justification"] == "Arte no centro."
     assert "arte e café" in backends.llm.prompts[0]
 
